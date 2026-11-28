@@ -18,9 +18,10 @@ interface AZProductCardProps {
     product: any;
     loading?: "eager" | "lazy";
     priority?: boolean;
+    rank?: number;
 }
 
-const AZProductCard = ({ product, loading = "eager", priority }: AZProductCardProps) => {
+const AZProductCard = ({ product, loading = "eager", priority, rank }: AZProductCardProps) => {
     const dispatch = useAppDispatch();
 
     const discountPercentage = product?.discountPercentage || 0;
@@ -62,13 +63,18 @@ const AZProductCard = ({ product, loading = "eager", priority }: AZProductCardPr
     }
 
     return (
-        <div className="card w-full bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg flex flex-col h-full justify-between">
+        <div className="card w-full bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg flex flex-col h-full justify-between relative overflow-hidden">
+            {typeof rank === "number" && rank > 0 && (
+                <span className="badge bg-[#e77600] text-white font-black text-xs sm:text-sm px-2.5 py-1 rounded-none rounded-br-md border-none shadow-xs absolute left-0 top-0 z-10">
+                    #{rank}
+                </span>
+            )}
             <Link
                 key={product?.variantId}
                 href={productHref}
                 className="flex h-full"
             >
-                <div>
+                <div className="w-full">
                     {/* Image */}
                     <figure className="relative aspect-square overflow-hidden">
                         <Image
@@ -85,7 +91,11 @@ const AZProductCard = ({ product, loading = "eager", priority }: AZProductCardPr
 
                         {/* Dynamic Discount Badge */}
                         {discountPercentage > 0 && (
-                            <span className="badge badge-error absolute left-3 top-3 gap-1 text-white">
+                            <span
+                                className={`badge badge-error absolute left-3 gap-1 text-white ${
+                                    typeof rank === "number" && rank > 0 ? "top-9" : "top-3"
+                                }`}
+                            >
                                 <BadgePercent className="h-3 w-3" />
                                 {discountPercentage}% OFF
                             </span>

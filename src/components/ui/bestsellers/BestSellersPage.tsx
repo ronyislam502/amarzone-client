@@ -24,7 +24,7 @@ import {
 } from "@/redux/features/ranking/rankingApi";
 import { TDepartment } from "@/types/department";
 import { TCategory } from "@/types/category";
-import BestSellerCard from "./BestSellerCard";
+import AZProductCard from "@/components/shared/AZProductCard";
 import DepartmentBestSellersRow from "./DepartmentBestSellersRow";
 
 const SUB_TABS = [
@@ -426,9 +426,9 @@ export const BestSellersPage: React.FC = () => {
                                     {currentProducts.map((item, index) => {
                                         const rankNumber = (page - 1) * limit + index + 1;
                                         return (
-                                            <BestSellerCard
+                                            <AZProductCard
                                                 key={item._id || item.variantId || index}
-                                                item={item}
+                                                product={item}
                                                 rank={rankNumber}
                                             />
                                         );
@@ -492,9 +492,9 @@ export const BestSellersPage: React.FC = () => {
                                 ) : (
                                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                                         {currentProducts.slice(0, 8).map((item, index) => (
-                                            <BestSellerCard
+                                            <AZProductCard
                                                 key={item._id || item.variantId || index}
-                                                item={item}
+                                                product={item}
                                                 rank={item.globalRank || index + 1}
                                             />
                                         ))}

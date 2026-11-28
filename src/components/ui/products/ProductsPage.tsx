@@ -38,19 +38,19 @@ const ProductsPage = () => {
     const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
 
     useEffect(() => {
-        const deptParam = searchParams.get("department");
-        const catParam = searchParams.get("category");
-        const searchParam = searchParams.get("search") || searchParams.get("searchTerm");
+        const deptParam = searchParams.get("department") || "";
+        const catParam = searchParams.get("category") || "";
+        const searchParam = searchParams.get("search") || searchParams.get("searchTerm") || "";
+        const sortParam = searchParams.get("sort") || "";
 
-        if (deptParam || catParam || searchParam) {
-            setFilters((prev) => ({
-                ...prev,
-                ...(deptParam ? { department: deptParam } : {}),
-                ...(catParam ? { category: catParam } : {}),
-                ...(searchParam ? { search: searchParam } : {}),
-            }));
-            setPage(1);
-        }
+        setFilters((prev) => ({
+            ...prev,
+            department: deptParam,
+            category: catParam,
+            search: searchParam,
+            ...(sortParam ? { sort: sortParam } : {}),
+        }));
+        setPage(1);
     }, [searchParams]);
 
     const hasCategoryFilter = Boolean(filters.category);

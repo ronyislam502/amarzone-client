@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import AZProductsPage from "@/components/shared/AZProductsPage";
 import { useAllCategoriesQuery } from "@/redux/features/category/categoryApi";
 import { useAllVariantsProductsByCategoryQuery } from "@/redux/features/variant/variantApi";
@@ -26,21 +28,36 @@ const CategoryProducts: React.FC<CategoryProductsProps> = ({ categoryId: propCat
         sort: "",
     });
 
-    const categorySlug =
+    const rawParam =
         propCatId ||
-        filters.category ||
         params?.slug ||
         params?.id ||
-        (params as any)?.["category.name"];
+        (params as any)?.["category.name"] ||
+        searchParams.get("category") ||
+        "";
+    const categorySlug = rawParam ? decodeURIComponent(String(rawParam)) : "";
 
     const { data: categoriesData, isLoading: isCatListLoading } = useAllCategoriesQuery({ limit: 200 });
     const currentCategory = categoriesData?.data?.find(
         (cat: any) =>
             cat._id === categorySlug ||
-            cat.name.toLowerCase() === String(categorySlug).toLowerCase()
+            cat.name?.toLowerCase() === categorySlug.toLowerCase()
     );
 
-    const catId = currentCategory?._id || (categorySlug && categorySlug.length === 24 ? categorySlug : undefined);
+    const catId =
+        currentCategory?._id ||
+        (categorySlug && /^[a-f0-9]{24}$/i.test(categorySlug) ? categorySlug : undefined);
+
+    // Reset pagination and filter state when navigating between categories
+    useEffect(() => {
+        setPage(1);
+        setFilters((prev: any) => ({
+            ...prev,
+            category: catId || "",
+            department: searchParams.get("department") || "",
+            search: searchParams.get("search") || "",
+        }));
+    }, [catId, searchParams]);
 
     const {
         data: catProductsData,
@@ -76,6 +93,25 @@ const CategoryProducts: React.FC<CategoryProductsProps> = ({ categoryId: propCat
 
     return (
         <div className="w-full">
+            {currentCategory && (
+                <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+                        <Link href="/" className="hover:text-[#0071dc] hover:underline">
+                            Home
+                        </Link>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                        <Link href="/products" className="hover:text-[#0071dc] hover:underline">
+                            Products
+                        </Link>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="font-semibold text-slate-800">{currentCategory.name}</span>
+                    </div>
+                    <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+                        {currentCategory.name}
+                    </h1>
+                </div>
+            )}
+
             <AZProductsPage
                 products={rawProducts}
                 isLoading={isCatListLoading || isProductsLoading}

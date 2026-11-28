@@ -286,7 +286,7 @@ const AZSubNavbar: React.FC = () => {
                                 (cat) => (
                                     <Link
                                         key={cat._id}
-                                        href={`/products?department=${selectedDepartment._id}&category=${cat._id}`}
+                                        href={`/categories/${cat._id}`}
                                         onClick={handleCloseDrawer}
                                         className="block px-6 py-2.5 text-gray-700 hover:bg-gray-100 hover:text-black transition-colors"
                                     >
@@ -370,7 +370,7 @@ const AZSubNavbar: React.FC = () => {
                             {categories.slice(0, 12).map((cat) => (
                                 <Link
                                     key={cat._id}
-                                    href={`/products?category=${cat._id}`}
+                                    href={`/categories/${cat._id}`}
                                     onClick={handleCloseDrawer}
                                     className="block px-6 py-2.5 text-gray-700 hover:bg-gray-100 hover:text-black transition-colors"
                                 >

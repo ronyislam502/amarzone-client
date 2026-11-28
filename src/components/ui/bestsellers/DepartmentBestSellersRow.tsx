@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useRef } from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useGetBestSellingDepartmentProductsQuery } from "@/redux/features/ranking/rankingApi";
 import { TDepartment } from "@/types/department";
-import BestSellerCard from "./BestSellerCard";
+import AZProductCard from "@/components/shared/AZProductCard";
 
 interface DepartmentBestSellersRowProps {
     department: TDepartment;
@@ -93,7 +92,7 @@ export const DepartmentBestSellersRow: React.FC<DepartmentBestSellersRowProps> =
                             key={item._id || item.variantId || index}
                             className="min-w-[220px] sm:min-w-[240px] max-w-[260px] flex-shrink-0"
                         >
-                            <BestSellerCard item={item} rank={index + 1} />
+                            <AZProductCard product={item} rank={index + 1} />
                         </div>
                     ))
                 )}
