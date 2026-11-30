@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -15,6 +15,14 @@ import {
     Layers,
     Info,
 } from "lucide-react";
+import Autoplay from "embla-carousel-autoplay";
+import {
+    Carousel,
+    CarouselContent,
+    CarouselItem,
+    CarouselPrevious,
+    CarouselNext,
+} from "@/components/shared/carousel";
 import { useAllDepartmentsQuery } from "@/redux/features/department/departmentApi";
 import { useAllCategoriesQuery } from "@/redux/features/category/categoryApi";
 import {
@@ -38,6 +46,10 @@ const SUB_TABS = [
 export const BestSellersPage: React.FC = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
+
+    const autoplayPlugin = useRef(
+        Autoplay({ delay: 3500, stopOnInteraction: false })
+    );
 
     const deptParam = searchParams.get("department");
     const catParam = searchParams.get("category");
@@ -106,7 +118,7 @@ export const BestSellersPage: React.FC = () => {
         data: globalRankingData,
         isLoading: isGlobalLoading,
         isFetching: isGlobalFetching,
-    } = useGetBestSellingProductsQuery({ page: 1, limit: 12 }, { skip: !isGlobalMode });
+    } = useGetBestSellingProductsQuery({ page: 1, limit: 20 }, { skip: !isGlobalMode });
 
     // Department best sellers
     const {
@@ -484,20 +496,36 @@ export const BestSellersPage: React.FC = () => {
                                 </div>
 
                                 {isGlobalLoading ? (
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                        {Array.from({ length: 4 }).map((_, i) => (
-                                            <div key={i} className="h-80 bg-slate-100 rounded-md animate-pulse" />
+                                    <div className="flex gap-4 overflow-hidden">
+                                        {Array.from({ length: 5 }).map((_, i) => (
+                                            <div key={i} className="h-80 w-56 shrink-0 bg-slate-100 rounded-md animate-pulse" />
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                        {currentProducts.slice(0, 8).map((item, index) => (
-                                            <AZProductCard
-                                                key={item._id || item.variantId || index}
-                                                product={item}
-                                                rank={item.globalRank || index + 1}
-                                            />
-                                        ))}
+                                    <div className="relative px-10">
+                                        <Carousel
+                                            plugins={[autoplayPlugin.current]}
+                                            opts={{ align: "start", loop: true }}
+                                            className="w-full"
+                                            onMouseEnter={autoplayPlugin.current.stop}
+                                            onMouseLeave={autoplayPlugin.current.reset}
+                                        >
+                                            <CarouselContent className="-ml-4">
+                                                {currentProducts.map((item, index) => (
+                                                    <CarouselItem
+                                                        key={item._id || item.variantId || index}
+                                                        className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+                                                    >
+                                                        <AZProductCard
+                                                            product={item}
+                                                            rank={item.globalRank || index + 1}
+                                                        />
+                                                    </CarouselItem>
+                                                ))}
+                                            </CarouselContent>
+                                            <CarouselPrevious className="-left-2" />
+                                            <CarouselNext className="-right-2" />
+                                        </Carousel>
                                     </div>
                                 )}
                             </section>

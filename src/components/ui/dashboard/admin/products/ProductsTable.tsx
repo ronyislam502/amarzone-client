@@ -21,6 +21,7 @@ import { TColumn } from "@/types/table";
 import AZTable from "@/components/shared/AZTable";
 import AZModal from "@/components/shared/AZModal";
 import UpdateProduct from "./UpdateProduct";
+import AddVariant from "./AddVariant";
 
 
 export type TProduct = {
@@ -84,6 +85,7 @@ const ProductsTable = ({
 }: ProductsTableProps) => {
     const [selectedProduct, setSelectedProduct] = useState<TProduct | null>(null);
     const [editingProduct, setEditingProduct] = useState<TProduct | null>(null);
+    const [addingVariantProduct, setAddingVariantProduct] = useState<TProduct | null>(null);
 
     const handleView = (product: TProduct) => {
         if (onViewProduct) {
@@ -252,6 +254,16 @@ const ProductsTable = ({
                         className="p-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-amber-400/40 hover:bg-amber-400/10 text-slate-300 hover:text-amber-400 transition-all duration-200 cursor-pointer"
                     >
                         <Eye className="w-3.5 h-3.5" />
+                    </button>
+
+                    {/* Add Variant */}
+                    <button
+                        type="button"
+                        onClick={() => setAddingVariantProduct(product)}
+                        title="Add Variant"
+                        className="p-1.5 rounded-lg bg-amber-400/10 border border-amber-400/20 hover:border-amber-400/50 hover:bg-amber-400/20 text-amber-400 transition-all duration-200 cursor-pointer"
+                    >
+                        <Boxes className="w-3.5 h-3.5" />
                     </button>
 
                     {/* Quick Edit */}
@@ -437,6 +449,14 @@ const ProductsTable = ({
                 isOpen={Boolean(editingProduct)}
                 product={editingProduct}
                 onClose={() => setEditingProduct(null)}
+                refetch={refetch}
+            />
+
+            {/* Add Variant Modal */}
+            <AddVariant
+                isOpen={Boolean(addingVariantProduct)}
+                product={addingVariantProduct}
+                onClose={() => setAddingVariantProduct(null)}
                 refetch={refetch}
             />
         </>
