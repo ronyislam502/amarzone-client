@@ -19,6 +19,7 @@ interface FilterState {
     maxPrice: string;
     rating: number | null;
     sort: string;
+    attributes?: string;
 }
 
 interface AZProductFilterProps {
@@ -108,6 +109,7 @@ const AZProductFilter: React.FC<AZProductFilterProps> = ({ filters, onChange }) 
             maxPrice: "",
             rating: null,
             sort: "",
+            attributes: "",
         });
     };
 
@@ -119,7 +121,8 @@ const AZProductFilter: React.FC<AZProductFilterProps> = ({ filters, onChange }) 
         filters.maxPrice ||
         filters.rating !== null ||
         filters.sort ||
-        filters.search;
+        filters.search ||
+        filters.attributes;
 
     return (
         <div className="w-full rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
@@ -219,6 +222,36 @@ const AZProductFilter: React.FC<AZProductFilterProps> = ({ filters, onChange }) 
                     <p className="text-xs text-slate-400 italic">No brands available</p>
                 )}
             </section>
+
+            {/* Active AI Attributes / Specifications */}
+            {filters.attributes && (
+                <section className="mb-5 border-t border-slate-100 pt-4">
+                    <div className="mb-2 flex items-center justify-between">
+                        <h4 className="text-xs font-bold text-slate-800">Specifications</h4>
+                        <button
+                            type="button"
+                            onClick={() => update({ attributes: "" })}
+                            className="text-[11px] font-medium text-rose-500 hover:text-rose-700 transition-colors"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {filters.attributes
+                            .split(",")
+                            .map((attr) => attr.trim())
+                            .filter(Boolean)
+                            .map((attr, idx) => (
+                                <span
+                                    key={idx}
+                                    className="rounded-lg bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 border border-violet-200"
+                                >
+                                    {attr}
+                                </span>
+                            ))}
+                    </div>
+                </section>
+            )}
 
             {/* Price Range */}
             <section className="mb-5 border-t border-slate-100 pt-5">

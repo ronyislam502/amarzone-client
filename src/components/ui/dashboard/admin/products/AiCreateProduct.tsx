@@ -37,6 +37,8 @@ import AZTextarea from "@/components/shared/form/AZTextarea";
 import AZForm from "@/components/shared/form/AZFrom";
 import { FieldValues } from "react-hook-form";
 import Image from "next/image";
+import AddVariant from "./AddVariant";
+import { TProduct } from "./ProductsTable";
 
 export interface AiCreateProductProps {
   isOpen: boolean;
@@ -106,6 +108,10 @@ const AiCreateProduct: React.FC<AiCreateProductProps> = ({
 
   // Active right side view: "review" | "form"
   const [activeTab, setActiveTab] = useState<"review" | "form">("review");
+
+  // Newly created product pending initial variant creation
+  const [createdProductForVariant, setCreatedProductForVariant] =
+    useState<TProduct | null>(null);
 
   // API hooks
   const [generateProductContent, { isLoading: isGenerating }] =
@@ -474,7 +480,29 @@ const AiCreateProduct: React.FC<AiCreateProductProps> = ({
 
       const res = await createProduct(formData).unwrap();
 
-      toast.success(res?.message || "Product created successfully in catalog!");
+      const rawCreated = (res?.data?._id ? res.data : res?.data?.data) as TProduct | undefined;
+      const matchedDept = rawDepartments.find(
+        (d) => String(d._id) === String(deptVal)
+      );
+      const matchedCat = rawCategories.find(
+        (c) => String(c._id) === String(catVal)
+      );
+
+      const productForVariant: TProduct | null = rawCreated?._id
+        ? {
+            ...rawCreated,
+            department: matchedDept
+              ? { _id: matchedDept._id, name: matchedDept.name, icon: matchedDept.icon }
+              : rawCreated.department,
+            category: matchedCat
+              ? { _id: matchedCat._id, name: matchedCat.name, icon: matchedCat.icon }
+              : rawCreated.category,
+          }
+        : null;
+
+      toast.success(
+        res?.message || "Product created successfully! Now add a variant for this product."
+      );
       // Reset form
       setFormTitle("");
       setFormBrand("");
@@ -485,16 +513,22 @@ const AiCreateProduct: React.FC<AiCreateProductProps> = ({
       setFormImage(null);
       setFormImagePreview("");
       setGeneratedResult(null);
+      setActiveTab("review");
 
       if (onSuccess) onSuccess();
       if (refetch) refetch();
       onClose();
+
+      if (productForVariant) {
+        setCreatedProductForVariant(productForVariant);
+      }
     } catch (err: any) {
       toast.error(err?.data?.message || err?.message || "Failed to create product listing");
     }
   };
 
   return (
+    <>
     <AZModal
       isOpen={isOpen}
       onClose={handleClose}
@@ -1238,6 +1272,15 @@ const AiCreateProduct: React.FC<AiCreateProductProps> = ({
         </div>
       </div>
     </AZModal>
+
+    <AddVariant
+      key={createdProductForVariant?._id || "ai-created-variant"}
+      isOpen={Boolean(createdProductForVariant)}
+      product={createdProductForVariant}
+      onClose={() => setCreatedProductForVariant(null)}
+      refetch={refetch}
+    />
+    </>
   );
 };
 

@@ -18,6 +18,7 @@ interface FilterState {
     maxPrice: string;
     rating: number | null;
     sort: string;
+    attributes?: string;
 }
 
 const DEFAULT_FILTERS: FilterState = {
@@ -29,6 +30,7 @@ const DEFAULT_FILTERS: FilterState = {
     maxPrice: "",
     rating: null,
     sort: "",
+    attributes: "",
 };
 
 const ProductsPage = () => {
@@ -40,16 +42,31 @@ const ProductsPage = () => {
     useEffect(() => {
         const deptParam = searchParams.get("department") || "";
         const catParam = searchParams.get("category") || "";
+        const brandParam = searchParams.get("brand") || "";
+        const minPriceParam = searchParams.get("minPrice") || "";
+        const maxPriceParam = searchParams.get("maxPrice") || "";
+        const rawRatingParam =
+            searchParams.get("rating") ?? searchParams.get("minRating");
+        const parsedRating =
+            rawRatingParam !== null && rawRatingParam !== "" && !Number.isNaN(Number(rawRatingParam))
+                ? Number(rawRatingParam)
+                : null;
         const searchParam = searchParams.get("search") || searchParams.get("searchTerm") || "";
         const sortParam = searchParams.get("sort") || "";
+        const attributesParam = searchParams.get("attributes") || "";
 
-        setFilters((prev) => ({
-            ...prev,
+        setFilters({
+            ...DEFAULT_FILTERS,
             department: deptParam,
             category: catParam,
+            brand: brandParam,
+            minPrice: minPriceParam,
+            maxPrice: maxPriceParam,
+            rating: parsedRating,
             search: searchParam,
-            ...(sortParam ? { sort: sortParam } : {}),
-        }));
+            sort: sortParam,
+            attributes: attributesParam,
+        });
         setPage(1);
     }, [searchParams]);
 
@@ -76,6 +93,7 @@ const ProductsPage = () => {
             minPrice: filters.minPrice || undefined,
             maxPrice: filters.maxPrice || undefined,
             rating: filters.rating !== null ? filters.rating : undefined,
+            attributes: filters.attributes || undefined,
         },
         { skip: !hasCategoryFilter }
     );
@@ -98,6 +116,7 @@ const ProductsPage = () => {
             minPrice: filters.minPrice || undefined,
             maxPrice: filters.maxPrice || undefined,
             rating: filters.rating !== null ? filters.rating : undefined,
+            attributes: filters.attributes || undefined,
         },
         { skip: !hasDepartmentFilter }
     );
@@ -119,6 +138,7 @@ const ProductsPage = () => {
             minPrice: filters.minPrice || undefined,
             maxPrice: filters.maxPrice || undefined,
             rating: filters.rating !== null ? filters.rating : undefined,
+            attributes: filters.attributes || undefined,
         },
         { skip: !hasAllFilter }
     );

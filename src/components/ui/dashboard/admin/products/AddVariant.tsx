@@ -6,11 +6,13 @@ import {
   AlertTriangle,
   Boxes,
   CheckCircle2,
+  Eye,
   Image as ImageIcon,
   Layers,
   Loader2,
   Package,
   Plus,
+  Search,
   Sparkles,
   Tag,
   Trash2,
@@ -20,9 +22,10 @@ import {
 import { toast } from "react-toastify";
 import { useForm } from "react-hook-form";
 import AZModal from "@/components/shared/AZModal";
+import AZPagination from "@/components/shared/AZPagination";
+import { useDebounce } from "@/components/shared/Debaounce";
 import AZForm from "@/components/shared/form/AZFrom";
 import AZInput from "@/components/shared/form/AZInput";
-import AZSelect from "@/components/shared/form/AZSelect";
 import {
   useAllVariantsByProductQuery,
   useCreateVariantMutation,
@@ -47,6 +50,7 @@ type ImagePreviewItem = {
 
 const MAX_VARIANTS_PER_PRODUCT = 2;
 const MAX_VARIANT_IMAGES = 4;
+const PRODUCT_LIST_LIMIT = 5;
 const ATTRIBUTE_PRESETS = ["Color", "Size", "Storage", "Material", "Style", "Capacity"];
 
 const AddVariant: React.FC<AddVariantProps> = ({
@@ -60,16 +64,30 @@ const AddVariant: React.FC<AddVariantProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedProductId, setSelectedProductId] = useState<string>(product?._id || "");
+  const [selectedProductObj, setSelectedProductObj] = useState<TProduct | null>(null);
+  const [productSearch, setProductSearch] = useState<string>("");
+  const [productPage, setProductPage] = useState<number>(1);
+  const [viewingProduct, setViewingProduct] = useState<TProduct | null>(null);
   const [attributes, setAttributes] = useState<TVariantAttribute[]>([
     { type: "", value: "" },
   ]);
   const [imageItems, setImageItems] = useState<ImagePreviewItem[]>([]);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
+  const debouncedProductSearch = useDebounce(productSearch.trim(), 400);
+
   const [createVariant, { isLoading: isCreating }] = useCreateVariantMutation();
 
-  const { data: productsData, isLoading: isProductsLoading } = useAllProductsQuery(
-    { limit: "100" },
+  const {
+    data: productsData,
+    isLoading: isProductsLoading,
+    isFetching: isProductsFetching,
+  } = useAllProductsQuery(
+    {
+      search: debouncedProductSearch || undefined,
+      page: String(productPage),
+      limit: String(PRODUCT_LIST_LIMIT),
+    },
     { skip: !isOpen || Boolean(product) }
   );
 
@@ -82,12 +100,17 @@ const AddVariant: React.FC<AddVariantProps> = ({
     return [];
   }, [productsData]);
 
+  const productMetaTotal = productsData?.meta?.total ?? allProducts.length;
+
   const activeProductId = product?._id || selectedProductId;
 
   const activeProduct = useMemo(() => {
     if (product) return product;
+    if (selectedProductObj && selectedProductObj._id === activeProductId) {
+      return selectedProductObj;
+    }
     return allProducts.find((p) => p._id === activeProductId) || null;
-  }, [product, allProducts, activeProductId]);
+  }, [product, selectedProductObj, allProducts, activeProductId]);
 
   const { data: existingVariantsData, isFetching: isVariantsFetching } =
     useAllVariantsByProductQuery(activeProductId, {
@@ -95,20 +118,42 @@ const AddVariant: React.FC<AddVariantProps> = ({
     });
 
   const existingVariants: TVariant[] = useMemo(() => {
+    if (!activeProductId) return [];
     const raw = existingVariantsData?.data;
-    return Array.isArray(raw) ? raw.filter((v) => !v?.isDeleted) : [];
-  }, [existingVariantsData]);
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((v) => {
+      if (v?.isDeleted) return false;
+      const vProdId =
+        typeof v.product === "object" && v.product !== null
+          ? (v.product as { _id?: string })._id
+          : v.product;
+      return String(vProdId || "") === String(activeProductId);
+    });
+  }, [existingVariantsData, activeProductId]);
 
   const isMaxVariantsReached = existingVariants.length >= MAX_VARIANTS_PER_PRODUCT;
 
-  const productOptions = useMemo(
-    () =>
-      allProducts.map((p) => ({
-        value: p._id,
-        label: p.brand ? `${p.title} (${p.brand})` : p.title,
-      })),
-    [allProducts]
-  );
+  const {
+    data: viewedVariantsData,
+    isLoading: isViewedVariantsLoading,
+    isFetching: isViewedVariantsFetching,
+  } = useAllVariantsByProductQuery(viewingProduct?._id, {
+    skip: !isOpen || !viewingProduct?._id || Boolean(product),
+  });
+
+  const viewedVariants: TVariant[] = useMemo(() => {
+    if (!viewingProduct?._id) return [];
+    const raw = viewedVariantsData?.data;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((v) => {
+      if (v?.isDeleted) return false;
+      const vProdId =
+        typeof v.product === "object" && v.product !== null
+          ? (v.product as { _id?: string })._id
+          : v.product;
+      return String(vProdId || "") === String(viewingProduct._id);
+    });
+  }, [viewedVariantsData, viewingProduct]);
 
   // Track latest previews for unmount cleanup without accessing refs during render
   const imageItemsRef = useRef<ImagePreviewItem[]>([]);
@@ -127,13 +172,28 @@ const AddVariant: React.FC<AddVariantProps> = ({
     setImageItems([]);
     setAttributes([{ type: "", value: "" }]);
     setIsDragging(false);
+    setViewingProduct(null);
     if (!product) {
       setSelectedProductId("");
+      setSelectedProductObj(null);
+      setProductSearch("");
+      setProductPage(1);
     }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
     methods.reset();
+  };
+
+  const handleSelectProduct = (prod: TProduct) => {
+    setSelectedProductId(prod._id);
+    setSelectedProductObj(prod);
+  };
+
+  const handleProductSearchChange = (value: string) => {
+    setProductSearch(value);
+    setProductPage(1);
+    setViewingProduct(null);
   };
 
   const handleClose = () => {
@@ -427,19 +487,352 @@ const AddVariant: React.FC<AddVariantProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-1.5">
-              <AZSelect
-                name="product"
-                label="Select Master Product"
-                icon={<Package className="w-4 h-4 text-warning" />}
-                placeholder={
-                  isProductsLoading ? "Loading catalog products..." : "Choose a product"
-                }
-                value={selectedProductId}
-                onChange={(e) => setSelectedProductId(e.target.value)}
-                options={productOptions}
-                required
-              />
+            <div className="p-4 rounded-2xl bg-[#120824]/60 border border-white/10 space-y-3">
+              {/* Header & Selected Summary */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5" />
+                    Select Master Product
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Search, inspect existing variants with View, and select a product.
+                  </p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300">
+                  {productMetaTotal} Product{productMetaTotal !== 1 ? "s" : ""}
+                </span>
+              </div>
+
+              {/* Search Input */}
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => handleProductSearchChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                    }
+                  }}
+                  placeholder="Search products by title, brand, or tag..."
+                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-[#170d2f] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 transition-colors"
+                />
+                {productSearch && (
+                  <button
+                    type="button"
+                    onClick={() => handleProductSearchChange("")}
+                    title="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Selected Product Banner */}
+              {activeProduct && (
+                <div className="p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-slate-900 border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
+                      {activeProduct.thumbnail ? (
+                        <Image
+                          src={activeProduct.thumbnail}
+                          alt={activeProduct.title || "Selected Product"}
+                          width={36}
+                          height={36}
+                          unoptimized
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Package className="w-4 h-4 text-amber-400" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block">
+                        Selected Product
+                      </span>
+                      <p className="text-xs font-bold text-white truncate">
+                        {activeProduct.title}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedProductId("");
+                      setSelectedProductObj(null);
+                    }}
+                    className="text-[11px] font-bold text-slate-300 hover:text-rose-400 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                  >
+                    Change
+                  </button>
+                </div>
+              )}
+
+              {/* Product List */}
+              {isProductsLoading || isProductsFetching ? (
+                <div className="space-y-2 py-1">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-14 rounded-xl bg-white/5 border border-white/10 animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : allProducts.length === 0 ? (
+                <div className="p-5 rounded-xl bg-[#170d2f]/60 border border-dashed border-white/15 text-center space-y-1">
+                  <Package className="w-6 h-6 text-slate-500 mx-auto" />
+                  <p className="text-xs font-bold text-slate-300">No products found</p>
+                  <p className="text-[11px] text-slate-500">
+                    Try a different keyword or clear the search filter.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {allProducts.map((prod) => {
+                    const isSelected = selectedProductId === prod._id;
+                    const isViewing = viewingProduct?._id === prod._id;
+                    const prodDeptName =
+                      typeof prod.department === "object" && prod.department !== null
+                        ? prod.department.name
+                        : undefined;
+                    const prodCatName =
+                      typeof prod.category === "object" && prod.category !== null
+                        ? prod.category.name
+                        : undefined;
+
+                    return (
+                      <div
+                        key={prod._id}
+                        className={`rounded-xl border transition-all overflow-hidden ${
+                          isSelected
+                            ? "bg-amber-400/10 border-amber-400/50 shadow-sm shadow-amber-500/10"
+                            : "bg-[#170d2f]/80 border-white/10 hover:border-white/25"
+                        }`}
+                      >
+                        <div
+                          onClick={() => handleSelectProduct(prod)}
+                          className="p-2.5 sm:p-3 flex items-center justify-between gap-3 cursor-pointer"
+                        >
+                          {/* Thumbnail + Title */}
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="w-11 h-11 rounded-lg bg-slate-900 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+                              {prod.thumbnail ? (
+                                <Image
+                                  src={prod.thumbnail}
+                                  alt={prod.title || "Product"}
+                                  width={44}
+                                  height={44}
+                                  unoptimized
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <Package className="w-5 h-5 text-amber-400" />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <h5 className="text-xs sm:text-sm font-bold text-white truncate">
+                                {prod.title}
+                              </h5>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400 mt-0.5">
+                                {prod.brand && (
+                                  <span className="inline-flex items-center gap-1 text-amber-300/90 font-semibold">
+                                    <Tag className="w-3 h-3" />
+                                    {prod.brand}
+                                  </span>
+                                )}
+                                {prodDeptName && (
+                                  <span className="truncate">
+                                    {prodDeptName}
+                                    {prodCatName ? ` / ${prodCatName}` : ""}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Row Actions: View Variants & Selection Status */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setViewingProduct((prev) =>
+                                  prev?._id === prod._id ? null : prod
+                                );
+                              }}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border flex items-center gap-1 transition-all cursor-pointer ${
+                                isViewing
+                                  ? "bg-amber-400 text-slate-950 border-amber-300 shadow-xs"
+                                  : "bg-white/5 hover:bg-white/15 text-slate-200 border-white/15 hover:border-amber-400/40"
+                              }`}
+                              title="View existing variants for this product"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>{isViewing ? "Hide" : "View"}</span>
+                            </button>
+
+                            <span
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
+                                isSelected
+                                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                                  : "bg-white/5 text-slate-400 border-white/10"
+                              }`}
+                            >
+                              {isSelected ? (
+                                <>
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span className="hidden sm:inline">Selected</span>
+                                </>
+                              ) : (
+                                <span>Select</span>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Inline Associated Variants Drawer for Viewed Product */}
+                        {isViewing && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="border-t border-white/10 bg-[#0f0720]/90 p-3 space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                                <Boxes className="w-3.5 h-3.5" />
+                                Existing Variants ({viewedVariants.length} / {MAX_VARIANTS_PER_PRODUCT})
+                              </span>
+
+                              <button
+                                type="button"
+                                onClick={() => setViewingProduct(null)}
+                                className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                                title="Close variant preview"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            {isViewedVariantsLoading || isViewedVariantsFetching ? (
+                              <div className="flex items-center gap-2 py-3 text-xs text-slate-400">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                                <span>Checking associated variants...</span>
+                              </div>
+                            ) : viewedVariants.length === 0 ? (
+                              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300 flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                  No variants created yet for this product. Safe to add a new variant.
+                                </span>
+                                {!isSelected && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSelectProduct(prod)}
+                                    className="px-2.5 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[10px] cursor-pointer transition-colors"
+                                  >
+                                    Select This Product
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                {viewedVariants.map((variant, vIdx) => (
+                                  <div
+                                    key={variant._id || vIdx}
+                                    className="p-2.5 rounded-lg bg-[#170d2f] border border-white/10 flex items-center justify-between gap-3"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-10 h-10 rounded-lg bg-slate-900 border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
+                                        {variant.images?.[0] ? (
+                                          <Image
+                                            src={variant.images[0]}
+                                            alt={variant.asin || `Variant ${vIdx + 1}`}
+                                            width={40}
+                                            height={40}
+                                            unoptimized
+                                            className="w-full h-full object-cover"
+                                          />
+                                        ) : (
+                                          <Boxes className="w-4 h-4 text-amber-400" />
+                                        )}
+                                      </div>
+
+                                      <div className="min-w-0 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-1">
+                                          {Array.isArray(variant.attributes) &&
+                                          variant.attributes.length > 0 ? (
+                                            variant.attributes.map((attr, aIdx) => (
+                                              <span
+                                                key={aIdx}
+                                                className="px-1.5 py-0.5 rounded bg-amber-400/10 border border-amber-400/25 text-[10px] font-bold text-amber-300"
+                                              >
+                                                {attr.type}: {attr.value}
+                                              </span>
+                                            ))
+                                          ) : (
+                                            <span className="text-[11px] font-bold text-white">
+                                              Variant #{vIdx + 1}
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <p className="text-[10px] text-slate-400 font-mono truncate">
+                                          ASIN: {variant.asin || "N/A"} • SKU: {variant.sku || "N/A"}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+                                  {viewedVariants.length >= MAX_VARIANTS_PER_PRODUCT ? (
+                                    <span className="text-rose-300 font-semibold flex items-center gap-1">
+                                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                      Maximum 2 variants already reached for this product.
+                                    </span>
+                                  ) : (
+                                    <>
+                                      <span className="text-slate-400">
+                                        Verify attributes above to avoid creating a duplicate variant.
+                                      </span>
+                                      {!isSelected && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSelectProduct(prod)}
+                                          className="px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px] cursor-pointer transition-colors"
+                                        >
+                                          Select This Product
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Product List Pagination */}
+              {productMetaTotal > 0 && (
+                <AZPagination
+                  page={productPage}
+                  total={productMetaTotal}
+                  limit={PRODUCT_LIST_LIMIT}
+                  onPageChange={(newPage) => {
+                    setProductPage(newPage);
+                    setViewingProduct(null);
+                  }}
+                  theme="dark"
+                  className="pt-3"
+                />
+              )}
             </div>
           )}
 

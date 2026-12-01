@@ -16,6 +16,7 @@ interface FilterState {
     maxPrice: string;
     rating: number | null;
     sort: string;
+    attributes?: string;
 }
 
 interface AZProductsPageProps {

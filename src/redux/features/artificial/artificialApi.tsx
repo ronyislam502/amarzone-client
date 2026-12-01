@@ -28,7 +28,12 @@ const artificialApi = baseApi.injectEndpoints({
         }),
 
         chatShoppingAssistant: builder.mutation<
-            { success: boolean; message: string; data: TShoppingAssistantOutput },
+            {
+                success: boolean;
+                message: string;
+                meta?: { page: number; limit: number; total: number; totalPage: number };
+                data: TShoppingAssistantOutput;
+            },
             TShoppingAssistantInput
         >({
             query: (payload) => ({

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
     AlertTriangle,
     Boxes,
@@ -10,6 +10,7 @@ import {
     Edit2,
     Eye,
     Layers,
+    Loader2,
     Package,
     Sparkles,
     Tag,
@@ -18,6 +19,8 @@ import {
 import Image from "next/image";
 import { TMeta } from "@/types/global";
 import { TColumn } from "@/types/table";
+import { TVariant } from "@/types/variant";
+import { useAllVariantsByProductQuery } from "@/redux/features/variant/variantApi";
 import AZTable from "@/components/shared/AZTable";
 import AZModal from "@/components/shared/AZModal";
 import UpdateProduct from "./UpdateProduct";
@@ -86,6 +89,28 @@ const ProductsTable = ({
     const [selectedProduct, setSelectedProduct] = useState<TProduct | null>(null);
     const [editingProduct, setEditingProduct] = useState<TProduct | null>(null);
     const [addingVariantProduct, setAddingVariantProduct] = useState<TProduct | null>(null);
+
+    const {
+        data: selectedProductVariantsData,
+        isLoading: isLoadingSelectedVariants,
+        isFetching: isFetchingSelectedVariants,
+    } = useAllVariantsByProductQuery(selectedProduct?._id, {
+        skip: !selectedProduct?._id,
+    });
+
+    const selectedProductVariants: TVariant[] = useMemo(() => {
+        if (!selectedProduct?._id) return [];
+        const raw = selectedProductVariantsData?.data;
+        if (!Array.isArray(raw)) return [];
+        return raw.filter((variant) => {
+            if (variant?.isDeleted) return false;
+            const variantProdId =
+                typeof variant.product === "object" && variant.product !== null
+                    ? (variant.product as { _id?: string })._id
+                    : variant.product;
+            return String(variantProdId || "") === String(selectedProduct._id);
+        });
+    }, [selectedProductVariantsData, selectedProduct]);
 
     const handleView = (product: TProduct) => {
         if (onViewProduct) {
@@ -334,7 +359,7 @@ const ProductsTable = ({
             <AZModal
                 isOpen={Boolean(selectedProduct)}
                 onClose={() => setSelectedProduct(null)}
-                size="md"
+                size="lg"
                 title={selectedProduct?.title || "Product Details"}
                 description={selectedProduct?.brand ? `Brand: ${selectedProduct.brand}` : "Catalog listing specifications"}
                 icon={<Package className="w-5 h-5 text-amber-400" />}
@@ -429,6 +454,83 @@ const ProductsTable = ({
                                 </div>
                             </div>
                         )}
+
+                        {/* Associated Variants for Selected Product Only */}
+                        <div className="pt-3 border-t border-white/10 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-slate-300 font-bold flex items-center gap-1.5">
+                                    <Boxes className="w-3.5 h-3.5 text-amber-400" />
+                                    Product Variants
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black">
+                                    {isLoadingSelectedVariants || isFetchingSelectedVariants
+                                        ? "Loading..."
+                                        : `${selectedProductVariants.length} Variant${selectedProductVariants.length !== 1 ? "s" : ""}`}
+                                </span>
+                            </div>
+
+                            {isLoadingSelectedVariants || isFetchingSelectedVariants ? (
+                                <div className="flex items-center justify-center gap-2 py-6 rounded-xl bg-white/[0.02] border border-white/10 text-xs text-slate-400">
+                                    <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                                    <span>Loading variants for this product...</span>
+                                </div>
+                            ) : selectedProductVariants.length === 0 ? (
+                                <div className="p-4 rounded-xl bg-white/[0.02] border border-dashed border-white/10 text-center text-xs text-slate-400">
+                                    No variants added for this product yet.
+                                </div>
+                            ) : (
+                                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                                    {selectedProductVariants.map((variant, idx) => (
+                                        <div
+                                            key={variant._id || idx}
+                                            className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-start gap-3"
+                                        >
+                                            <div className="w-12 h-12 rounded-lg bg-slate-900 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+                                                {variant.images?.[0] ? (
+                                                    <Image
+                                                        src={variant.images[0]}
+                                                        alt={variant.asin || `Variant ${idx + 1}`}
+                                                        width={48}
+                                                        height={48}
+                                                        unoptimized
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <Boxes className="w-5 h-5 text-amber-400" />
+                                                )}
+                                            </div>
+
+                                            <div className="flex-1 min-w-0 space-y-1.5">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {Array.isArray(variant.attributes) && variant.attributes.length > 0 ? (
+                                                        variant.attributes.map((attr, attrIdx) => (
+                                                            <span
+                                                                key={attrIdx}
+                                                                className="px-2 py-0.5 rounded-md bg-amber-400/10 border border-amber-400/25 text-[11px] font-bold text-amber-300"
+                                                            >
+                                                                {attr.type}: {attr.value}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-xs font-bold text-white">
+                                                            Variant #{idx + 1}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-mono">
+                                                    <span>ASIN: <strong className="text-slate-200">{variant.asin || "N/A"}</strong></span>
+                                                    <span>SKU: <strong className="text-slate-200">{variant.sku || "N/A"}</strong></span>
+                                                    {typeof variant.images?.length === "number" && (
+                                                        <span>{variant.images.length} Image{variant.images.length !== 1 ? "s" : ""}</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
 
                         {/* Close Action */}
                         <div className="pt-3 flex justify-end border-t border-white/10">

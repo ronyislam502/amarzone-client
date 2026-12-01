@@ -28,7 +28,7 @@ const variantApi = baseApi?.injectEndpoints({
             invalidatesTags: ["variant", "product"],
         }),
         allVariantsProducts: builder.query({
-            query: ({ search, sort, page, limit, department, category, brand, minPrice, maxPrice, rating }) => {
+            query: ({ search, sort, page, limit, department, category, brand, minPrice, maxPrice, rating, attributes }) => {
                 const params = new URLSearchParams();
 
                 if (search) {
@@ -60,6 +60,9 @@ const variantApi = baseApi?.injectEndpoints({
                 }
                 if (rating !== undefined && rating !== null && rating !== "") {
                     params.append("rating", String(rating));
+                }
+                if (attributes) {
+                    params.append("attributes", String(attributes));
                 }
 
                 return {
@@ -109,10 +112,13 @@ const variantApi = baseApi?.injectEndpoints({
                     if (args.rating !== undefined && args.rating !== null && args.rating !== "") {
                         params.append("rating", String(args.rating));
                     }
+                    if (args.attributes) {
+                        params.append("attributes", String(args.attributes));
+                    }
                 }
 
                 return {
-                    url: `/variants/all-variants-products-department/${id}`,
+                    url: `/variants/all-variants-products-department/${encodeURIComponent(String(id || ""))}`,
                     method: "GET",
                     params: params,
                 };
@@ -158,10 +164,13 @@ const variantApi = baseApi?.injectEndpoints({
                     if (args.rating !== undefined && args.rating !== null && args.rating !== "") {
                         params.append("rating", String(args.rating));
                     }
+                    if (args.attributes) {
+                        params.append("attributes", String(args.attributes));
+                    }
                 }
 
                 return {
-                    url: `/variants/all-variants-products-category/${id}`,
+                    url: `/variants/all-variants-products-category/${encodeURIComponent(String(id || ""))}`,
                     method: "GET",
                     params: params,
                 };
