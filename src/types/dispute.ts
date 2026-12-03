@@ -33,17 +33,10 @@ export interface TDispute {
   details: string;
   evidenceUrls?: string[];
   status: TDisputeStatus;
+  dispute?: string | TDispute;
   resolvedBy?: string | TDisputeUser | TUser;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface TDisputeDecision {
-  _id: string;
-  dispute: string | TDispute;
-  resolvedBy: string | TDisputeUser | TUser;
-  decision: TDecisionType;
-  notes: string;
+  decision?: TDecisionType;
+  notes?: string;
   createdAt?: string;
   updatedAt?: string;
 }

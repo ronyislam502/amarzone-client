@@ -1,5 +1,5 @@
 import { TResponseRedux } from "@/types/global";
-import { TDispute, TDisputeDecision } from "@/types/dispute";
+import { TDispute } from "@/types/dispute";
 import { baseApi } from "@/redux/api/baseApi";
 
 
@@ -71,7 +71,7 @@ const disputeApi = baseApi?.injectEndpoints({
     }),
     createDisputeDecision: builder.mutation({
       query: (data) => ({
-        url: "/dispute-decisions",
+        url: "/disputes/decisions",
         method: "POST",
         body: data,
       }),
@@ -79,11 +79,11 @@ const disputeApi = baseApi?.injectEndpoints({
     }),
     getDecisionByDisputeId: builder.query({
       query: (disputeId) => ({
-        url: `/dispute-decisions/${disputeId}`,
+        url: `/disputes/decisions/${disputeId}`,
         method: "GET",
       }),
       providesTags: ["disputeDecision"],
-      transformResponse: (response: TResponseRedux<TDisputeDecision>) => {
+      transformResponse: (response: TResponseRedux<TDispute>) => {
         return {
           data: response?.data,
         };
