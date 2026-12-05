@@ -1,10 +1,16 @@
 "use client";
 
-import React, { useRef } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import React from "react";
 import { useGetBestSellingDepartmentProductsQuery } from "@/redux/features/ranking/rankingApi";
 import { TDepartment } from "@/types/department";
 import AZProductCard from "@/components/shared/AZProductCard";
+import {
+    Carousel,
+    CarouselContent,
+    CarouselItem,
+    CarouselPrevious,
+    CarouselNext,
+} from "@/components/shared/carousel";
 
 interface DepartmentBestSellersRowProps {
     department: TDepartment;
@@ -15,7 +21,6 @@ export const DepartmentBestSellersRow: React.FC<DepartmentBestSellersRowProps> =
     department,
     onSelectDepartment,
 }) => {
-    const scrollRef = useRef<HTMLDivElement>(null);
     const { data: deptProductsData, isLoading } = useGetBestSellingDepartmentProductsQuery({
         departmentId: department._id,
         limit: 8,
@@ -27,17 +32,8 @@ export const DepartmentBestSellersRow: React.FC<DepartmentBestSellersRowProps> =
         return null;
     }
 
-    const scroll = (direction: "left" | "right") => {
-        if (!scrollRef.current) return;
-        const scrollAmount = 500;
-        scrollRef.current.scrollBy({
-            left: direction === "left" ? -scrollAmount : scrollAmount,
-            behavior: "smooth",
-        });
-    };
-
     return (
-        <section className="bg-white border border-slate-200/80 rounded-md p-4 sm:p-5 mb-6 shadow-xs">
+        <section className="bg-white border border-slate-200/80 rounded-md p-4 sm:p-5 mb-6 shadow-xs w-full max-w-[1800px] mx-auto">
             {/* Section Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                 <div className="flex items-baseline gap-2.5">
@@ -52,51 +48,64 @@ export const DepartmentBestSellersRow: React.FC<DepartmentBestSellersRowProps> =
                         See More
                     </button>
                 </div>
+            </div>
 
-                <div className="flex items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={() => scroll("left")}
-                        aria-label={`Scroll ${department.name} left`}
-                        className="btn btn-xs sm:btn-sm btn-circle btn-ghost border border-slate-200 hover:bg-slate-100"
-                    >
-                        <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => scroll("right")}
-                        aria-label={`Scroll ${department.name} right`}
-                        className="btn btn-xs sm:btn-sm btn-circle btn-ghost border border-slate-200 hover:bg-slate-100"
-                    >
-                        <ChevronRight className="w-4 h-4" />
-                    </button>
+            {/* Carousel Container */}
+            {isLoading ? (
+                <div className="relative px-10">
+                    <Carousel opts={{ align: "start", loop: true }} className="w-full">
+                        <CarouselContent className="-ml-4">
+                            {Array.from({ length: 8 }).map((_, index) => (
+                                <CarouselItem
+                                    key={index}
+                                    className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+                                >
+                                    <div className="card w-full h-full bg-white shadow-sm border border-slate-100 animate-pulse">
+                                        <div className="relative aspect-square bg-slate-100">
+                                            <div className="absolute left-0 top-0 h-6 w-10 rounded-br-md bg-slate-200" />
+                                            <div className="absolute right-3 top-3 h-8 w-8 rounded-full bg-slate-200" />
+                                        </div>
+                                        <div className="card-body gap-2 p-4">
+                                            <div className="h-4 w-3/4 rounded bg-slate-200" />
+                                            <div className="h-4 w-full rounded bg-slate-100" />
+                                            <div className="h-4 w-2/3 rounded bg-slate-100" />
+                                            <div className="h-4 w-1/2 rounded bg-slate-200" />
+                                            <div className="h-6 w-2/5 rounded bg-slate-200" />
+                                            <div className="h-4 w-3/4 rounded bg-slate-100" />
+                                            <div className="h-4 w-2/3 rounded bg-slate-100" />
+                                        </div>
+                                        <div className="card-actions p-4 pt-0 mt-auto">
+                                            <div className="h-8 w-full rounded-lg bg-amber-100" />
+                                        </div>
+                                    </div>
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <CarouselPrevious className="-left-2" />
+                        <CarouselNext className="-right-2" />
+                    </Carousel>
                 </div>
-            </div>
-
-            {/* Horizontal Scroll / Carousel Container */}
-            <div
-                ref={scrollRef}
-                className="flex items-stretch gap-3 overflow-x-auto scroll-smooth scrollbar-none pb-2"
-                style={{ scrollbarWidth: "none" }}
-            >
-                {isLoading ? (
-                    Array.from({ length: 4 }).map((_, i) => (
-                        <div
-                            key={i}
-                            className="min-w-[220px] max-w-[240px] flex-shrink-0 h-80 bg-slate-100 rounded-md animate-pulse"
-                        />
-                    ))
-                ) : (
-                    products.map((item, index) => (
-                        <div
-                            key={item._id || item.variantId || index}
-                            className="min-w-[220px] sm:min-w-[240px] max-w-[260px] flex-shrink-0"
-                        >
-                            <AZProductCard product={item} rank={index + 1} />
-                        </div>
-                    ))
-                )}
-            </div>
+            ) : (
+                <div className="relative px-10">
+                    <Carousel
+                        opts={{ align: "start", loop: true }}
+                        className="w-full"
+                    >
+                        <CarouselContent className="-ml-4">
+                            {products.map((item, index) => (
+                                <CarouselItem
+                                    key={item._id || item.variantId || index}
+                                    className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+                                >
+                                    <AZProductCard product={item} rank={index + 1} />
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <CarouselPrevious className="-left-2" />
+                        <CarouselNext className="-right-2" />
+                    </Carousel>
+                </div>
+            )}
         </section>
     );
 };

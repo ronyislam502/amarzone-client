@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { PRODUCT_PLACEHOLDER } from "@/lib/constants";
 import { useAllVariantsProductsByDepartmentQuery } from "@/redux/features/variant/variantApi";
 
 interface HeroSlide {
@@ -228,13 +227,14 @@ const DeptProductGrid: React.FC<{ departmentId: string; departmentName?: string 
                 >
                     <div className="w-full aspect-square bg-[#f7f7f7] overflow-hidden flex items-center justify-center p-1.5 rounded-xs">
                         <Image
-                            src={product.thumbnail || PRODUCT_PLACEHOLDER}
+                            src={product.thumbnail 
+                                ||""
+                            }
                             alt={product.title || "Product"}
                             width={150}
                             height={150}
                             unoptimized
                             className="h-full w-full object-contain group-hover/item:scale-105 transition-transform duration-200"
-                            onError={(e: any) => { e.currentTarget.src = PRODUCT_PLACEHOLDER; }}
                         />
                     </div>
                     <span className="text-[11px] text-slate-700 font-normal leading-tight mt-1.5 group-hover/item:text-[#c7511f] transition-colors truncate w-full">
@@ -355,9 +355,6 @@ const AmazonHero: React.FC = () => {
                 </div>
             </div>
 
-            {/* ─────────────────────────────────────────────────────────────
-                2. OVERLAPPING BENTO GRID CARDS (4-COLUMN)
-               ───────────────────────────────────────────────────────────── */}
             <div className="relative z-20 max-w-[1480px] mx-auto px-4 sm:px-6 -mt-24 sm:-mt-44 md:-mt-60 lg:-mt-72 space-y-5">
                 {/* Row 1 (4 Cards) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">

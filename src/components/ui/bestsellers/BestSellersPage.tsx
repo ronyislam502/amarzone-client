@@ -38,10 +38,113 @@ import DepartmentBestSellersRow from "./DepartmentBestSellersRow";
 const SUB_TABS = [
     { id: "bestsellers", label: "Best Sellers", href: "/bestsellers" },
     { id: "new-releases", label: "New Releases", href: "/products?sort=-createdAt" },
-    { id: "movers-shakers", label: "Movers & Shakers", href: "/products?sort=-sales" },
-    { id: "most-wished", label: "Most Wished For", href: "/products?sort=-rating" },
-    { id: "gift-ideas", label: "Gift Ideas", href: "/products?deal=gift" },
 ];
+
+const ProductCardSkeleton: React.FC = () => (
+    <div className="card w-full h-full bg-white shadow-sm border border-slate-100 animate-pulse">
+        <div className="relative aspect-square overflow-hidden bg-slate-100">
+            <div className="absolute left-0 top-0 h-6 w-10 rounded-br-md bg-slate-200" />
+            <div className="absolute right-3 top-3 h-8 w-8 rounded-full bg-slate-200" />
+        </div>
+        <div className="card-body gap-2 p-4">
+            <div className="h-4 w-3/4 rounded bg-slate-200" />
+            <div className="h-4 w-full rounded bg-slate-100" />
+            <div className="h-4 w-2/3 rounded bg-slate-100" />
+            <div className="h-4 w-1/2 rounded bg-slate-200" />
+            <div className="h-6 w-2/5 rounded bg-slate-200" />
+            <div className="h-4 w-3/4 rounded bg-slate-100" />
+            <div className="h-4 w-2/3 rounded bg-slate-100" />
+        </div>
+        <div className="card-actions p-4 pt-0 mt-auto">
+            <div className="h-8 w-full rounded-lg bg-amber-100" />
+        </div>
+    </div>
+);
+
+const ProductCarouselSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => (
+    <div className="relative px-10">
+        <Carousel opts={{ align: "start", loop: true }} className="w-full">
+            <CarouselContent className="-ml-4">
+                {Array.from({ length: count }).map((_, index) => (
+                    <CarouselItem
+                        key={index}
+                        className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+                    >
+                        <ProductCardSkeleton />
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+            <CarouselPrevious className="-left-2" />
+            <CarouselNext className="-right-2" />
+        </Carousel>
+    </div>
+);
+
+export const BestSellersPageSkeleton: React.FC = () => (
+    <div className="bg-[#f7f8f9] min-h-screen text-slate-800" aria-busy="true">
+        <div className="w-full mx-auto bg-white border-b border-slate-200 shadow-2xs">
+            <div className="max-w-[1800px] mx-auto px-4 sm:px-6 flex items-center gap-8">
+                <div className="h-12 w-24 border-b-2 border-slate-200" />
+                <div className="h-12 w-28" />
+            </div>
+        </div>
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 pt-5 pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-slate-200/80 pb-4">
+                <div className="space-y-2">
+                    <div className="h-8 w-64 max-w-full rounded bg-slate-200 animate-pulse" />
+                    <div className="h-4 w-80 max-w-full rounded bg-slate-100 animate-pulse" />
+                </div>
+                <div className="h-6 w-32 rounded-full bg-slate-100 animate-pulse" />
+            </div>
+        </div>
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 pb-16 flex flex-col md:flex-row items-start gap-6">
+            <aside className="w-full md:w-56 lg:w-64 shrink-0 bg-white md:bg-transparent rounded-md md:rounded-none p-4 md:p-0 border md:border-none border-slate-200">
+                <div className="space-y-4">
+                    <div className="border-b border-slate-200 pb-2 space-y-2">
+                        <div className="h-4 w-36 rounded bg-slate-200 animate-pulse" />
+                        <div className="h-4 w-44 rounded bg-slate-100 animate-pulse" />
+                    </div>
+                    <div className="space-y-2">
+                        {Array.from({ length: 10 }).map((_, index) => (
+                            <div
+                                key={index}
+                                className={`h-6 rounded bg-slate-100 animate-pulse ${index % 3 === 1 ? "w-4/5" : "w-full"}`}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </aside>
+            <main className="flex-1 min-w-0 w-full space-y-6">
+                <section className="bg-white border border-slate-200/80 rounded-md p-4 sm:p-5 shadow-xs">
+                    <div className="pb-3 border-b border-slate-100 mb-4 space-y-2">
+                        <div className="h-6 w-72 max-w-full rounded bg-slate-200 animate-pulse" />
+                        <div className="h-4 w-64 max-w-full rounded bg-slate-100 animate-pulse" />
+                    </div>
+                    <ProductCarouselSkeleton />
+                </section>
+                <div className="space-y-4">
+                    {Array.from({ length: 8 }).map((_, index) => (
+                        <section
+                            key={index}
+                            className="bg-white border border-slate-200/80 rounded-md p-4 sm:p-5 mb-6 shadow-xs"
+                        >
+                            <div className="pb-3 border-b border-slate-100 mb-4 flex gap-3">
+                                <div className="h-6 w-56 max-w-[70%] rounded bg-slate-200 animate-pulse" />
+                                <div className="h-5 w-16 rounded bg-slate-100 animate-pulse" />
+                            </div>
+                            <ProductCarouselSkeleton count={8} />
+                        </section>
+                    ))}
+                </div>
+                <section className="bg-white border border-slate-200/80 rounded-md p-5 space-y-2 shadow-2xs">
+                    <div className="h-5 w-52 rounded bg-slate-200 animate-pulse" />
+                    <div className="h-4 w-full rounded bg-slate-100 animate-pulse" />
+                    <div className="h-4 w-4/5 rounded bg-slate-100 animate-pulse" />
+                </section>
+            </main>
+        </div>
+    </div>
+);
 
 export const BestSellersPage: React.FC = () => {
     const router = useRouter();
@@ -118,7 +221,7 @@ export const BestSellersPage: React.FC = () => {
         data: globalRankingData,
         isLoading: isGlobalLoading,
         isFetching: isGlobalFetching,
-    } = useGetBestSellingProductsQuery({ page: 1, limit: 20 }, { skip: !isGlobalMode });
+    } = useGetBestSellingProductsQuery({ page: 1, limit: 100 }, { skip: !isGlobalMode });
 
     // Department best sellers
     const {
@@ -192,11 +295,8 @@ export const BestSellersPage: React.FC = () => {
 
     return (
         <div className="bg-[#f7f8f9] min-h-screen text-slate-800">
-            {/* ═══════════════════════════════════════════════════════════
-                 1. AMAZON SUB-NAVIGATION TAB STRIP
-            ═══════════════════════════════════════════════════════════ */}
-            <div className="w-full bg-white border-b border-slate-200 select-none shadow-2xs">
-                <div className="max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center overflow-x-auto scrollbar-none">
+            <div className="w-full mx-auto bg-white border-b border-slate-200 select-none shadow-2xs">
+                <div className="max-w-[1800px] mx-auto px-4 sm:px-6 flex items-center overflow-x-auto scrollbar-none">
                     {SUB_TABS.map((tab) => {
                         const isActive = tab.id === "bestsellers";
                         return (
@@ -219,7 +319,7 @@ export const BestSellersPage: React.FC = () => {
             {/* ═══════════════════════════════════════════════════════════
                  2. HERO HEADER BANNER
             ═══════════════════════════════════════════════════════════ */}
-            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5 pb-4">
+            <div className="max-w-[1800px] mx-auto px-4 sm:px-6 pt-5 pb-4">
                 <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-slate-200/80 pb-4">
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
@@ -241,7 +341,7 @@ export const BestSellersPage: React.FC = () => {
                                 Department: {activeDepartment?.name}
                             </span>
                         ) : (
-                            <span className="badge badge-ghost border-slate-300 text-slate-600">
+                            <span className="badge badge-ghost border-slate-300 text-md text-orange-200">
                                 Global Marketplace
                             </span>
                         )}
@@ -252,10 +352,10 @@ export const BestSellersPage: React.FC = () => {
             {/* ═══════════════════════════════════════════════════════════
                  3. TWO-COLUMN MAIN BODY (Sidebar + Content)
             ═══════════════════════════════════════════════════════════ */}
-            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pb-16 flex flex-col md:flex-row items-start gap-6">
-                {/* ─────────────────────────────────────────────────────────────
+            <div className="max-w-[1800px] mx-auto px-4 sm:px-6 pb-16 flex flex-col md:flex-row items-start gap-6">
+                {/* 
                      LEFT SIDEBAR: "Any Department" Navigation Tree
-                ───────────────────────────────────────────────────────────── */}
+                 */}
                 <aside className="w-full md:w-56 lg:w-64 shrink-0 bg-white md:bg-transparent rounded-md md:rounded-none p-4 md:p-0 border md:border-none border-slate-200">
                     <div className="sticky top-4 space-y-4">
                         <div className="border-b border-slate-200 pb-2">
@@ -412,16 +512,7 @@ export const BestSellersPage: React.FC = () => {
                             {isLoadingActive ? (
                                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                                     {Array.from({ length: 8 }).map((_, i) => (
-                                        <div
-                                            key={i}
-                                            className="h-80 bg-white border border-slate-200 rounded-md p-4 animate-pulse flex flex-col justify-between"
-                                        >
-                                            <div className="w-full aspect-square bg-slate-100 rounded" />
-                                            <div className="space-y-2 mt-3">
-                                                <div className="h-4 bg-slate-200 rounded w-3/4" />
-                                                <div className="h-3 bg-slate-100 rounded w-1/2" />
-                                            </div>
-                                        </div>
+                                        <ProductCardSkeleton key={i} />
                                     ))}
                                 </div>
                             ) : currentProducts.length === 0 ? (
@@ -496,11 +587,7 @@ export const BestSellersPage: React.FC = () => {
                                 </div>
 
                                 {isGlobalLoading ? (
-                                    <div className="flex gap-4 overflow-hidden">
-                                        {Array.from({ length: 5 }).map((_, i) => (
-                                            <div key={i} className="h-80 w-56 shrink-0 bg-slate-100 rounded-md animate-pulse" />
-                                        ))}
-                                    </div>
+                                    <ProductCarouselSkeleton />
                                 ) : (
                                     <div className="relative px-10">
                                         <Carousel
