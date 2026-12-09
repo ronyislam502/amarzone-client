@@ -64,6 +64,18 @@ export type TOrder = {
     updatedAt: string
     __v: number
     invoiceUrl: string
+    refund?: {
+        refundId?: string
+        refundAmount?: number
+        vendorCharge?: number
+        vendorProfit?: number
+        reversedCommission?: number
+        refundedBy?: string
+        refundInitiatorRole?: string
+        refundReason?: string
+        refundedAt?: string
+        stripeRefundStatus?: string
+    }
     tracking?: {
         trackingNumber?: string
         courierName?: string

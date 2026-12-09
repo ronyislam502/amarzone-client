@@ -8,7 +8,8 @@ import VendorOrdersStats from "./VendorOrdersStats";
 import VendorOrdersFilter, { OrdersFilterState } from "./VendorOrdersFilter";
 import VendorOrdersTable from "./VendorOrdersTable";
 import { useDebounce } from "@/components/shared/Debaounce";
-import { useMyOrdersQuery, useUpdateOrderMutation } from "@/redux/features/order/orderApi";
+import { useMyOrdersQuery, useOrderRefundMutation, useUpdateOrderMutation } from "@/redux/features/order/orderApi";
+import OrderRefundModal from "@/components/shared/OrderRefundModal";
 import { TOrder } from "@/types/order";
 
 const LIMIT = 10;
@@ -23,6 +24,8 @@ const VendorOrdersData = () => {
     });
 
     const [updateOrder] = useUpdateOrderMutation();
+    const [orderRefund, { isLoading: isRefunding }] = useOrderRefundMutation();
+    const [refundTargetOrder, setRefundTargetOrder] = useState<TOrder | null>(null);
     const debouncedSearch = useDebounce(
         filters.search || "",
         500
@@ -166,6 +169,19 @@ const VendorOrdersData = () => {
         }
     };
 
+    const handleConfirmRefund = async (order: TOrder) => {
+        const orderNo = order.orderNo || `#ORD-${order._id.slice(-6).toUpperCase()}`;
+        try {
+            const res = await orderRefund(order._id).unwrap();
+            toast.success(res?.message || `Order ${orderNo} refunded successfully.`);
+            setRefundTargetOrder(null);
+            refetch();
+        } catch (err: unknown) {
+            const apiErr = err as { data?: { message?: string }; message?: string };
+            toast.error(apiErr?.data?.message || apiErr?.message || "Failed to refund order.");
+        }
+    };
+
     return (
         <div className="space-y-6">
             <VendorOrdersBread />
@@ -203,6 +219,16 @@ const VendorOrdersData = () => {
                 onPageChange={setPage}
                 onUpdateStatus={handleUpdateStatus}
                 onCancelOrder={handleCancelOrder}
+                onRefundOrder={(order) => setRefundTargetOrder(order)}
+            />
+
+            <OrderRefundModal
+                isOpen={Boolean(refundTargetOrder)}
+                onClose={() => setRefundTargetOrder(null)}
+                order={refundTargetOrder}
+                onConfirm={handleConfirmRefund}
+                isLoading={isRefunding}
+                role="VENDOR"
             />
         </div>
     );

@@ -25,6 +25,7 @@ import { TOrder } from "@/types/order";
 import { TColumn } from "@/types/table";
 import AZTable from "@/components/shared/AZTable";
 import AZModal from "@/components/shared/AZModal";
+import { canRefundOrder, OrderRefundDetailsCard } from "@/components/shared/OrderRefundModal";
 import { TMeta } from "@/types/global";
 import { useCreateConversationMutation } from "@/redux/features/chat/chatApi";
 import OrderSummarySkeleton from "@/components/shared/skeleton/OrderSummarySkeleton";
@@ -42,6 +43,7 @@ export interface CustomerOrdersTableProps {
     onPageChange?: (page: number) => void;
     onViewOrder?: (order: TOrder) => void;
     onCancelOrder?: (orderId: string, orderNo: string) => void;
+    onRefundOrder?: (order: TOrder) => void;
     onMessageVendor?: (order: TOrder) => void;
 }
 
@@ -58,6 +60,7 @@ const CustomerOrdersTable = ({
     onPageChange,
     onViewOrder,
     onCancelOrder,
+    onRefundOrder,
     onMessageVendor,
 }: CustomerOrdersTableProps) => {
     const router = useRouter();
@@ -355,6 +358,17 @@ const CustomerOrdersTable = ({
                             )}
                         </button>
 
+                        {/* Request Refund */}
+                        {onRefundOrder && canRefundOrder(order) && (
+                            <button
+                                onClick={() => onRefundOrder(order)}
+                                title="Request Refund"
+                                className="p-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 hover:border-purple-400/50 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 transition-all duration-200 cursor-pointer"
+                            >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+
                         {/* Cancel Order (Allowed if pending or unshipped) */}
                         {onCancelOrder && canCancel && (
                             <button
@@ -570,6 +584,8 @@ const CustomerOrdersTable = ({
                                 </span>
                             </div>
                         </div>
+
+                        <OrderRefundDetailsCard order={selectedOrder} />
 
                         {/* Footer */}
                         <div className="flex items-center justify-between pt-2 border-t border-white/10">

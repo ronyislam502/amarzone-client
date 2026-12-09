@@ -25,6 +25,7 @@ import { TColumn } from "@/types/table";
 import AZTable from "@/components/shared/AZTable";
 import AZModal from "@/components/shared/AZModal";
 import AZSelect from "@/components/shared/form/AZSelect";
+import { canRefundOrder, OrderRefundDetailsCard } from "@/components/shared/OrderRefundModal";
 import { TMeta } from "@/types/global";
 
 export interface OrdersTableProps {
@@ -41,6 +42,7 @@ export interface OrdersTableProps {
     onViewOrder?: (order: TOrder) => void;
     onUpdateStatus?: (order: TOrder, newStatus: string) => void;
     onCancelOrder?: (orderId: string, orderNo: string) => void;
+    onRefundOrder?: (order: TOrder) => void;
 }
 
 const statusOptions = [
@@ -68,6 +70,7 @@ const AdminOrdersTable = ({
     onViewOrder,
     onUpdateStatus,
     onCancelOrder,
+    onRefundOrder,
 }: OrdersTableProps) => {
     const [selectedOrder, setSelectedOrder] = useState<TOrder | null>(null);
     const [statusEditOrder, setStatusEditOrder] = useState<TOrder | null>(null);
@@ -329,6 +332,17 @@ const AdminOrdersTable = ({
                             </button>
                         )}
 
+                        {/* Refund Order */}
+                        {onRefundOrder && canRefundOrder(order) && (
+                            <button
+                                onClick={() => onRefundOrder(order)}
+                                title="Refund Order"
+                                className="p-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 hover:border-purple-400/50 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 transition-all duration-200 cursor-pointer"
+                            >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+
                         {/* Cancel Order */}
                         {onCancelOrder && (
                             <button
@@ -546,6 +560,8 @@ const AdminOrdersTable = ({
                                 </span>
                             </div>
                         </div>
+
+                        <OrderRefundDetailsCard order={selectedOrder} />
 
                         {/* Footer */}
                         <div className="flex justify-end pt-2 border-t border-white/10">

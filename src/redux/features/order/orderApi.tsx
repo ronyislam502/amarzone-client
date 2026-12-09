@@ -118,6 +118,19 @@ const orderApi = baseApi?.injectEndpoints({
                 };
             },
         }),
+        orderRefund: builder.mutation({
+            query: (args: string | { id: string; data?: Record<string, unknown> }) => {
+                const id = typeof args === "string" ? args : args?.id;
+                const body = typeof args === "string" ? undefined : args?.data;
+
+                return {
+                    url: `/orders/refund/${id}`,
+                    method: "PATCH",
+                    ...(body ? { body } : {}),
+                };
+            },
+            invalidatesTags: ["order", "dashboard"],
+        }),
     }),
 });
 
@@ -126,4 +139,5 @@ export const {
     useCreateOrderMutation,
     useUpdateOrderMutation,
     useMyOrdersQuery,
+    useOrderRefundMutation,
 } = orderApi;
