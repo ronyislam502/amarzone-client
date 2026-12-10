@@ -1,5 +1,6 @@
 import { baseApi } from "@/redux/api/baseApi";
 import { TResponseRedux } from "@/types/global";
+import { TOrder } from "@/types/order";
 
 
 const orderApi = baseApi?.injectEndpoints({
@@ -118,6 +119,18 @@ const orderApi = baseApi?.injectEndpoints({
                 };
             },
         }),
+        singleOrder: builder.query({
+            query: (id: string) => ({
+                url: `/orders/${id}`,
+                method: "GET",
+            }),
+            providesTags: ["order"],
+            transformResponse: (response: TResponseRedux<TOrder>) => {
+                return {
+                    data: response?.data,
+                };
+            },
+        }),
         orderRefund: builder.mutation({
             query: (args: string | { id: string; data?: Record<string, unknown> }) => {
                 const id = typeof args === "string" ? args : args?.id;
@@ -139,5 +152,6 @@ export const {
     useCreateOrderMutation,
     useUpdateOrderMutation,
     useMyOrdersQuery,
+    useSingleOrderQuery,
     useOrderRefundMutation,
 } = orderApi;

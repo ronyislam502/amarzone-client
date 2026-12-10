@@ -79,7 +79,7 @@ export type TOrder = {
     tracking?: {
         trackingNumber?: string
         courierName?: string
-        shippedBy?: string
+        shippedBy?: string | TOdrVendor
         shippedAt?: string
         estimatedDelivery?: string
         deliveredAt?: string

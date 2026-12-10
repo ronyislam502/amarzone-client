@@ -6,12 +6,16 @@ import {
     CheckCircle2,
     Clock,
     DollarSign,
+    Download,
     Edit2,
     Eye,
+    Loader2,
     Mail,
     Package,
+    RefreshCw,
     RotateCcw,
     ShoppingBag,
+    Store,
     Trash2,
     Truck,
     User,
@@ -25,7 +29,45 @@ import AZTable from "@/components/shared/AZTable";
 import AZModal from "@/components/shared/AZModal";
 import AZSelect from "@/components/shared/form/AZSelect";
 import { canRefundOrder, OrderRefundDetailsCard } from "@/components/shared/OrderRefundModal";
+import { useSingleOrderQuery } from "@/redux/features/order/orderApi";
 import { TMeta } from "@/types/global";
+
+type TPopulatedCustomer = {
+    _id?: string;
+    name?: string;
+    email?: string;
+    phone?: string;
+};
+
+type TPopulatedVariant = {
+    _id?: string;
+    price?: number;
+    sku?: string;
+    attributes?: { type?: string; value?: string }[];
+    product?: {
+        _id?: string;
+        title?: string;
+        thumbnail?: string;
+    };
+};
+
+type TPopulatedActor = {
+    _id?: string;
+    name?: string;
+    email?: string;
+};
+
+const formatOrderDate = (dateValue?: string, includeTime = false): string => {
+    if (!dateValue) return "N/A";
+    const parsed = new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return "N/A";
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+    });
+};
 
 export interface VendorOrdersTableProps {
     orders?: TOrder[];
@@ -74,6 +116,17 @@ const VendorOrdersTable = ({
     const [selectedOrder, setSelectedOrder] = useState<TOrder | null>(null);
     const [statusEditOrder, setStatusEditOrder] = useState<TOrder | null>(null);
     const [newStatus, setNewStatus] = useState<string>("");
+
+    const {
+        data: singleOrderRes,
+        isLoading: isSingleOrderLoading,
+        isFetching: isSingleOrderFetching,
+        refetch: refetchSingleOrder,
+    } = useSingleOrderQuery(selectedOrder?._id || "", {
+        skip: !selectedOrder?._id,
+    });
+
+    const detailOrder = (singleOrderRes?.data as TOrder | undefined) || selectedOrder;
 
     const handleView = (order: TOrder) => {
         if (onViewOrder) {
@@ -202,9 +255,13 @@ const VendorOrdersTable = ({
                             )}
                         </div>
                         <div className="space-y-0.5">
-                            <div className="font-extrabold text-sm text-white flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => handleView(order)}
+                                className="font-extrabold text-sm text-white hover:text-amber-400 transition-colors flex items-center gap-1.5 cursor-pointer text-left"
+                            >
                                 <span>{displayOrderNo}</span>
-                            </div>
+                            </button>
                             <div className="text-[11px] text-slate-400 flex items-center gap-1">
                                 <Package className="w-3 h-3 text-amber-400/80 shrink-0" />
                                 <span>{itemCount} {itemCount === 1 ? "item" : "items"}</span>
@@ -373,179 +430,370 @@ const VendorOrdersTable = ({
                 }
             />
 
-            {/* View Order Details Modal */}
+            {/* View Order Details Modal (powered by GET /orders/:id) */}
             <AZModal
                 isOpen={Boolean(selectedOrder)}
                 onClose={() => setSelectedOrder(null)}
                 title={
-                    <div className="flex items-center gap-2">
-                        <span>Order Details</span>
-                        {selectedOrder && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span>Full Order Details</span>
+                        {detailOrder && (
                             <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-400 text-[10px] font-black uppercase tracking-wider font-mono">
-                                {selectedOrder.orderNo || `#ORD-${selectedOrder._id.slice(-6).toUpperCase()}`}
+                                {detailOrder.orderNo || `#ORD-${detailOrder._id.slice(-6).toUpperCase()}`}
+                            </span>
+                        )}
+                        {(isSingleOrderLoading || isSingleOrderFetching) && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300">
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                Syncing live data...
                             </span>
                         )}
                     </div>
                 }
                 description={
-                    selectedOrder?.createdAt
-                        ? `Placed on ${new Date(selectedOrder.createdAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}`
-                        : "Order summary and item breakdown"
+                    detailOrder?.createdAt
+                        ? `Placed on ${formatOrderDate(detailOrder.createdAt, true)} • Order ID: ${detailOrder._id}`
+                        : "Order summary and complete fulfillment breakdown"
                 }
                 icon={<ShoppingBag className="w-5 h-5 text-amber-400" />}
                 size="lg"
             >
-                {selectedOrder && (
-                    <div className="space-y-4 pt-1">
-                        {/* Status Highlights */}
-                        <div className="p-3.5 rounded-2xl bg-[#100722] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-                            <div className="flex items-center gap-2">
-                                <span className="text-slate-400 font-medium">Fulfillment Status:</span>
-                                {getFulfillmentBadge(selectedOrder.status)}
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-slate-400 font-medium">Payment Status:</span>
-                                {getPaymentBadge(selectedOrder.paymentStatus)}
-                            </div>
-                        </div>
+                {detailOrder && (() => {
+                    const customerInfo =
+                        typeof detailOrder.customer === "object" && detailOrder.customer !== null
+                            ? (detailOrder.customer as TPopulatedCustomer)
+                            : null;
+                    const vendorInfo =
+                        typeof detailOrder.vendor === "object" && detailOrder.vendor !== null
+                            ? (detailOrder.vendor as TPopulatedActor)
+                            : null;
+                    const shippedByInfo =
+                        detailOrder.tracking?.shippedBy &&
+                        typeof detailOrder.tracking.shippedBy === "object"
+                            ? (detailOrder.tracking.shippedBy as TPopulatedActor)
+                            : null;
+                    const grossTotal = Number(detailOrder.totalPrice || 0);
+                    const taxAmount = Number(detailOrder.tax || 0);
+                    const commissionAmount = Number(detailOrder.commission || 0);
+                    const subtotalAmount = Math.max(0, +(grossTotal - taxAmount).toFixed(2));
+                    const vendorNet = Number(
+                        detailOrder.vendorAmount ?? grossTotal - commissionAmount
+                    );
+                    const isNegativeNet = vendorNet < 0;
 
-                        {/* Customer Info Card */}
-                        <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-1.5 text-xs">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1">
-                                <User className="w-3 h-3" />
-                                Customer Contact Information
-                            </span>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                <div>
-                                    <span className="text-[11px] text-slate-400">Recipient Name:</span>
-                                    <p className="font-bold text-white text-xs truncate">
-                                        {(typeof selectedOrder.customer === "object" && selectedOrder.customer?.name) || "Customer"}
-                                    </p>
+                    return (
+                        <div className="space-y-4 pt-1">
+                            {/* Status Highlights */}
+                            <div className="p-3.5 rounded-2xl bg-[#100722] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-slate-400 font-medium">Fulfillment Status:</span>
+                                    {getFulfillmentBadge(detailOrder.status)}
                                 </div>
-                                <div>
-                                    <span className="text-[11px] text-slate-400">Email Address:</span>
-                                    <p className="text-[11px] text-slate-300 truncate flex items-center gap-1 font-medium">
-                                        <Mail className="w-3 h-3 text-slate-500 shrink-0" />
-                                        {(typeof selectedOrder.customer === "object" && selectedOrder.customer?.email) || "N/A"}
-                                    </p>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-slate-400 font-medium">Payment Status:</span>
+                                    {getPaymentBadge(detailOrder.paymentStatus)}
                                 </div>
-                                {typeof selectedOrder.customer === "object" && (selectedOrder.customer as any)?.phone && (
-                                    <div className="sm:col-span-2">
-                                        <span className="text-[11px] text-slate-400">Phone:</span>
-                                        <p className="text-[11px] text-slate-300 flex items-center gap-1 font-medium">
-                                            <Phone className="w-3 h-3 text-slate-500 shrink-0" />
-                                            {(selectedOrder.customer as any).phone}
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Ordered Items List */}
-                        <div className="space-y-2">
-                            <div className="text-xs font-bold text-slate-200 flex items-center justify-between">
-                                <span className="flex items-center gap-1.5">
-                                    <Package className="w-3.5 h-3.5 text-amber-400" />
-                                    <span>Ordered Products ({selectedOrder.products?.length || 0})</span>
-                                </span>
-                                <span className="text-[11px] text-slate-400">
-                                    Total Units: {selectedOrder.totalQuantity || 1}
-                                </span>
+                                <div className="text-[11px] text-slate-400">
+                                    Updated: {formatOrderDate(detailOrder.updatedAt, true)}
+                                </div>
                             </div>
 
-                            <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-                                {selectedOrder.products?.map((item, idx) => {
-                                    const prod = item.variant?.product;
-                                    const price = Number(item.price ?? item.variant?.price ?? 0);
-                                    const qty = Number(item.quantity || 1);
-
-                                    return (
-                                        <div
-                                            key={idx}
-                                            className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/60 border border-white/10"
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-10 h-10 rounded-lg bg-slate-950 border border-white/15 flex items-center justify-center shrink-0 overflow-hidden relative">
-                                                    {prod?.thumbnail ? (
-                                                        <Image
-                                                            src={prod.thumbnail}
-                                                            alt={prod.title || "Item"}
-                                                            width={40}
-                                                            height={40}
-                                                            unoptimized
-                                                            className="w-full h-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <Package className="w-4 h-4 text-amber-400" />
-                                                    )}
-                                                </div>
-                                                <div className="min-w-0 space-y-0.5">
-                                                    <p className="text-xs font-bold text-white truncate max-w-xs">
-                                                        {prod?.title || "Product"}
-                                                    </p>
-                                                    <p className="text-[11px] text-slate-400">
-                                                        ${price.toFixed(2)} × {qty}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <span className="text-xs font-black text-amber-400 shrink-0">
-                                                ${(price * qty).toFixed(2)}
-                                            </span>
+                            {/* Customer & Store Schedule Grid */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                {/* Customer Info Card */}
+                                <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-1.5">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1">
+                                        <User className="w-3 h-3" />
+                                        Customer Contact Information
+                                    </span>
+                                    <div className="space-y-1.5 pt-1">
+                                        <div>
+                                            <span className="text-[11px] text-slate-400">Recipient Name:</span>
+                                            <p className="font-bold text-white text-xs truncate">
+                                                {customerInfo?.name || "Customer"}
+                                            </p>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                                        <div>
+                                            <span className="text-[11px] text-slate-400">Email Address:</span>
+                                            <p className="text-[11px] text-slate-300 truncate flex items-center gap-1 font-medium">
+                                                <Mail className="w-3 h-3 text-slate-500 shrink-0" />
+                                                {customerInfo?.email || "N/A"}
+                                            </p>
+                                        </div>
+                                        {customerInfo?.phone && (
+                                            <div>
+                                                <span className="text-[11px] text-slate-400">Phone:</span>
+                                                <p className="text-[11px] text-slate-300 flex items-center gap-1 font-medium">
+                                                    <Phone className="w-3 h-3 text-slate-500 shrink-0" />
+                                                    {customerInfo.phone}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
 
-                        {/* Tracking Information (if available) */}
-                        {selectedOrder.tracking && (
-                            <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs space-y-1">
-                                <span className="text-sky-400 font-bold flex items-center gap-1.5">
-                                    <Truck className="w-3.5 h-3.5" />
-                                    Courier Logistics
-                                </span>
-                                <div className="flex flex-wrap items-center gap-3 pt-1 text-slate-200">
-                                    <span><strong>Carrier:</strong> {selectedOrder.tracking.courierName || "Standard"}</span>
-                                    <span><strong>Tracking #:</strong> {selectedOrder.tracking.trackingNumber}</span>
+                                {/* Schedule & Fulfillment Windows */}
+                                <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-1.5">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1">
+                                        <Calendar className="w-3 h-3" />
+                                        Fulfillment & Delivery Schedule
+                                    </span>
+                                    <div className="space-y-1.5 pt-1">
+                                        {vendorInfo?.name && (
+                                            <div>
+                                                <span className="text-[11px] text-slate-400">Store:</span>
+                                                <p className="font-semibold text-white flex items-center gap-1">
+                                                    <Store className="w-3 h-3 text-amber-400 shrink-0" />
+                                                    <span>{vendorInfo.name}</span>
+                                                </p>
+                                            </div>
+                                        )}
+                                        <div>
+                                            <span className="text-[11px] text-slate-400">Expected Ship Window:</span>
+                                            <p className="text-[11px] text-slate-200 font-medium">
+                                                {detailOrder.shippedDate?.from
+                                                    ? `${formatOrderDate(detailOrder.shippedDate.from)} — ${formatOrderDate(detailOrder.shippedDate.to)}`
+                                                    : "N/A"}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <span className="text-[11px] text-slate-400">Expected Delivery Window:</span>
+                                            <p className="text-[11px] text-slate-200 font-medium">
+                                                {detailOrder.deliveryDate?.from
+                                                    ? `${formatOrderDate(detailOrder.deliveryDate.from)} — ${formatOrderDate(detailOrder.deliveryDate.to)}`
+                                                    : "N/A"}
+                                            </p>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        )}
 
-                        {/* Financial Breakdown */}
-                        <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-slate-900/80 to-slate-900/90 border border-emerald-500/30 space-y-1.5 text-xs">
-                            <div className="flex items-center justify-between font-bold text-slate-300">
-                                <span>Order Gross Total:</span>
-                                <span>${Number(selectedOrder.totalPrice || 0).toFixed(2)}</span>
+                            {/* Ordered Items List */}
+                            <div className="space-y-2">
+                                <div className="text-xs font-bold text-slate-200 flex items-center justify-between">
+                                    <span className="flex items-center gap-1.5">
+                                        <Package className="w-3.5 h-3.5 text-amber-400" />
+                                        <span>Ordered Products ({detailOrder.products?.length || 0})</span>
+                                    </span>
+                                    <span className="text-[11px] text-slate-400">
+                                        Total Units: {detailOrder.totalQuantity || 1}
+                                    </span>
+                                </div>
+
+                                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                                    {detailOrder.products?.map((item, idx) => {
+                                        const variant = item.variant as TPopulatedVariant | undefined;
+                                        const prod = variant?.product;
+                                        const price = Number(item.price ?? variant?.price ?? 0);
+                                        const qty = Number(item.quantity || 1);
+                                        const attrLabel = Array.isArray(variant?.attributes)
+                                            ? variant.attributes
+                                                  .filter((a) => a?.value)
+                                                  .map((a) => (a.type ? `${a.type}: ${a.value}` : a.value))
+                                                  .join(" • ")
+                                            : "";
+
+                                        return (
+                                            <div
+                                                key={idx}
+                                                className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/60 border border-white/10"
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="w-10 h-10 rounded-lg bg-slate-950 border border-white/15 flex items-center justify-center shrink-0 overflow-hidden relative">
+                                                        {prod?.thumbnail ? (
+                                                            <Image
+                                                                src={prod.thumbnail}
+                                                                alt={prod.title || "Item"}
+                                                                width={40}
+                                                                height={40}
+                                                                unoptimized
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <Package className="w-4 h-4 text-amber-400" />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0 space-y-0.5">
+                                                        <p className="text-xs font-bold text-white truncate max-w-xs">
+                                                            {prod?.title || "Product"}
+                                                        </p>
+                                                        <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2">
+                                                            <span>${price.toFixed(2)} × {qty}</span>
+                                                            {variant?.sku && (
+                                                                <span className="font-mono text-[10px] text-slate-500">
+                                                                    SKU: {variant.sku}
+                                                                </span>
+                                                            )}
+                                                            {attrLabel && (
+                                                                <span className="text-[10px] text-amber-300/80">
+                                                                    {attrLabel}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <span className="text-xs font-black text-amber-400 shrink-0">
+                                                    ${(price * qty).toFixed(2)}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                            <div className="flex items-center justify-between text-slate-400">
-                                <span>Platform Fee / Commission:</span>
-                                <span>-${Number(selectedOrder.commission || 0).toFixed(2)}</span>
+
+                            {/* Tracking Information (if available) */}
+                            {detailOrder.tracking && (
+                                <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-xs space-y-2">
+                                    <span className="text-sky-400 font-bold flex items-center gap-1.5">
+                                        <Truck className="w-3.5 h-3.5" />
+                                        Courier Logistics & Tracking
+                                    </span>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-200">
+                                        <div>
+                                            <span className="text-[11px] text-slate-400">Carrier: </span>
+                                            <strong>{detailOrder.tracking.courierName || "Standard"}</strong>
+                                        </div>
+                                        <div>
+                                            <span className="text-[11px] text-slate-400">Tracking #: </span>
+                                            <strong className="font-mono text-sky-300">
+                                                {detailOrder.tracking.trackingNumber || "N/A"}
+                                            </strong>
+                                        </div>
+                                        {shippedByInfo?.name && (
+                                            <div>
+                                                <span className="text-[11px] text-slate-400">Dispatched By: </span>
+                                                <span>
+                                                    {shippedByInfo.name}
+                                                    {shippedByInfo.email ? ` (${shippedByInfo.email})` : ""}
+                                                </span>
+                                            </div>
+                                        )}
+                                        {detailOrder.tracking.shippedAt && (
+                                            <div>
+                                                <span className="text-[11px] text-slate-400">Shipped At: </span>
+                                                <span>{formatOrderDate(detailOrder.tracking.shippedAt, true)}</span>
+                                            </div>
+                                        )}
+                                        {detailOrder.tracking.estimatedDelivery && (
+                                            <div>
+                                                <span className="text-[11px] text-slate-400">Est. Delivery: </span>
+                                                <span>{formatOrderDate(detailOrder.tracking.estimatedDelivery)}</span>
+                                            </div>
+                                        )}
+                                        {detailOrder.tracking.deliveredAt && (
+                                            <div>
+                                                <span className="text-[11px] text-slate-400">Delivered At: </span>
+                                                <span className="text-emerald-400 font-bold">
+                                                    {formatOrderDate(detailOrder.tracking.deliveredAt, true)}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    {detailOrder.tracking.notes && (
+                                        <div className="text-[11px] text-slate-300 pt-1 border-t border-sky-500/15">
+                                            <strong>Dispatch Notes:</strong> {detailOrder.tracking.notes}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Financial Breakdown */}
+                            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-slate-900/80 to-slate-900/90 border border-emerald-500/30 space-y-1.5 text-xs">
+                                <div className="flex items-center justify-between text-slate-300">
+                                    <span>Items Subtotal:</span>
+                                    <span>${subtotalAmount.toFixed(2)}</span>
+                                </div>
+                                <div className="flex items-center justify-between text-slate-400">
+                                    <span>Tax:</span>
+                                    <span>${taxAmount.toFixed(2)}</span>
+                                </div>
+                                <div className="flex items-center justify-between font-bold text-slate-200">
+                                    <span>Order Gross Total:</span>
+                                    <span>${grossTotal.toFixed(2)}</span>
+                                </div>
+                                <div className="flex items-center justify-between text-slate-400">
+                                    <span>Platform Fee / Commission:</span>
+                                    <span>-${commissionAmount.toFixed(2)}</span>
+                                </div>
+                                <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between text-sm">
+                                    <span className="font-extrabold text-white flex items-center gap-1">
+                                        <DollarSign
+                                            className={`w-4 h-4 ${
+                                                isNegativeNet ? "text-rose-400" : "text-emerald-400"
+                                            }`}
+                                        />
+                                        Net Vendor Payout:
+                                    </span>
+                                    <span
+                                        className={`font-black text-base ${
+                                            isNegativeNet ? "text-rose-400" : "text-emerald-400"
+                                        }`}
+                                    >
+                                        {isNegativeNet
+                                            ? `-$${Math.abs(vendorNet).toFixed(2)}`
+                                            : `$${vendorNet.toFixed(2)}`}
+                                    </span>
+                                </div>
                             </div>
-                            <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between text-sm">
-                                <span className="font-extrabold text-white flex items-center gap-1">
-                                    <DollarSign className="w-4 h-4 text-emerald-400" />
-                                    Net Vendor Payout:
-                                </span>
-                                <span className="font-black text-emerald-400 text-base">
-                                    ${Number(selectedOrder.vendorAmount ?? (Number(selectedOrder.totalPrice || 0) - Number(selectedOrder.commission || 0))).toFixed(2)}
-                                </span>
+
+                            <OrderRefundDetailsCard order={detailOrder} />
+
+                            {/* Footer */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {detailOrder.invoiceUrl && detailOrder.invoiceUrl.trim() && (
+                                        <a
+                                            href={detailOrder.invoiceUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download
+                                            className="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition-all inline-flex items-center gap-1.5"
+                                        >
+                                            <Download className="w-3.5 h-3.5" />
+                                            <span>Download Invoice</span>
+                                        </a>
+                                    )}
+                                    {onRefundOrder && canRefundOrder(detailOrder) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedOrder(null);
+                                                onRefundOrder(detailOrder);
+                                            }}
+                                            className="px-3.5 py-2 rounded-xl text-xs font-bold text-purple-300 hover:text-white bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                                        >
+                                            <RotateCcw className="w-3.5 h-3.5" />
+                                            <span>Refund Order</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => refetchSingleOrder()}
+                                        disabled={isSingleOrderFetching}
+                                        className="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-300 hover:text-slate-950 bg-amber-400/10 hover:bg-amber-400 border border-amber-400/25 transition-all cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                                    >
+                                        <RefreshCw
+                                            className={`w-3.5 h-3.5 ${
+                                                isSingleOrderFetching ? "animate-spin" : ""
+                                            }`}
+                                        />
+                                        <span>Refresh</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedOrder(null)}
+                                        className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
+                                    >
+                                        Close Details
+                                    </button>
+                                </div>
                             </div>
                         </div>
-
-                        <OrderRefundDetailsCard order={selectedOrder} />
-
-                        {/* Footer */}
-                        <div className="flex justify-end pt-2 border-t border-white/10">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedOrder(null)}
-                                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
-                            >
-                                Close Details
-                            </button>
-                        </div>
-                    </div>
-                )}
+                    );
+                })()}
             </AZModal>
 
             {/* Quick Status Update Modal */}
