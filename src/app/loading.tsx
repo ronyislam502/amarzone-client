@@ -1,4 +1,8 @@
+import Image from "next/image";
 import { ShoppingBag, Package, Sparkles, ShieldCheck, Truck, Zap } from "lucide-react";
+
+const AMARZONE_LOGO_URL =
+    "https://res.cloudinary.com/dkk9lvbtf/image/upload/v1785693062/amarzone_fnnw8s.png";
 
 
 const Loading = () => {
@@ -17,14 +21,16 @@ const Loading = () => {
 
                 {/* Top Header Placeholder */}
                 <div className="w-full flex items-center justify-between py-3 border-b border-slate-800/60 backdrop-blur-sm">
-                    {/* Logo Brand Skeleton */}
+                    {/* Logo Brand */}
                     <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 animate-pulse">
-                            <ShoppingBag className="w-5 h-5 text-slate-950 font-bold" />
-                        </div>
-                        <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-amber-400 via-orange-400 to-amber-200 bg-clip-text text-transparent">
-                            Amarzone
-                        </span>
+                        <Image
+                            src={AMARZONE_LOGO_URL}
+                            alt="Amarzone Logo"
+                            width={160}
+                            height={48}
+                            className="h-9 sm:h-10 w-auto object-contain"
+                            priority
+                        />
                     </div>
 
                     {/* Search Bar Skeleton */}
@@ -57,8 +63,16 @@ const Loading = () => {
                     </div>
 
                     {/* Status Message */}
-                    <h2 className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight flex items-center gap-2 mb-2">
-                        Loading <span className="bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">Amarzone</span>
+                    <h2 className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight flex flex-wrap items-center justify-center gap-2.5 mb-2">
+                        <span>Loading</span>
+                        <Image
+                            src={AMARZONE_LOGO_URL}
+                            alt="Amarzone Logo"
+                            width={165}
+                            height={48}
+                            className="h-8 sm:h-10 w-auto object-contain"
+                            priority
+                        />
                         <Sparkles className="w-5 h-5 text-amber-400 animate-bounce" />
                     </h2>
                     <p className="text-sm sm:text-base text-slate-400 max-w-md">
