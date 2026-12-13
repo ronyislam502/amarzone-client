@@ -12,6 +12,7 @@ import {
     MessageSquare,
     Package,
     RotateCcw,
+    ShieldAlert,
     ShoppingBag,
     Store,
     Trash2,
@@ -44,6 +45,7 @@ export interface CustomerOrdersTableProps {
     onViewOrder?: (order: TOrder) => void;
     onCancelOrder?: (orderId: string, orderNo: string) => void;
     onRefundOrder?: (order: TOrder) => void;
+    onDisputeOrder?: (order: TOrder) => void;
     onMessageVendor?: (order: TOrder) => void;
 }
 
@@ -61,6 +63,7 @@ const CustomerOrdersTable = ({
     onViewOrder,
     onCancelOrder,
     onRefundOrder,
+    onDisputeOrder,
     onMessageVendor,
 }: CustomerOrdersTableProps) => {
     const router = useRouter();
@@ -306,6 +309,8 @@ const CustomerOrdersTable = ({
                 const displayOrderNo = order.orderNo || `#ORD-${order._id.slice(-6).toUpperCase()}`;
                 const canCancel =
                     order.status === "PENDING" || order.status === "UNSHIPPED";
+                const canDispute =
+                    (order.status || "").toUpperCase() === "DELIVERED";
                 const vendorName =
                     typeof order.vendor === "object" ? order.vendor?.name || "Merchant" : "Merchant";
                 const isConnecting = connectingOrderId === order._id;
@@ -366,6 +371,17 @@ const CustomerOrdersTable = ({
                                 className="p-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 hover:border-purple-400/50 hover:bg-purple-500/20 text-purple-400 hover:text-purple-300 transition-all duration-200 cursor-pointer"
                             >
                                 <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+
+                        {/* File Dispute (Allowed for delivered orders) */}
+                        {onDisputeOrder && canDispute && (
+                            <button
+                                onClick={() => onDisputeOrder(order)}
+                                title="Open Dispute"
+                                className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 hover:border-amber-400/50 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 transition-all duration-200 cursor-pointer"
+                            >
+                                <ShieldAlert className="w-3.5 h-3.5" />
                             </button>
                         )}
 
@@ -588,21 +604,35 @@ const CustomerOrdersTable = ({
                         <OrderRefundDetailsCard order={selectedOrder} />
 
                         {/* Footer */}
-                        <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                            {selectedOrder.invoiceUrl ? (
-                                <a
-                                    href={selectedOrder.invoiceUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    download
-                                    className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all cursor-pointer flex items-center gap-1.5"
-                                >
-                                    <Download className="w-3.5 h-3.5" />
-                                    <span>Download Invoice</span>
-                                </a>
-                            ) : (
-                                <div />
-                            )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                            <div className="flex flex-wrap items-center gap-2">
+                                {selectedOrder.invoiceUrl && (
+                                    <a
+                                        href={selectedOrder.invoiceUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        download
+                                        className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                                    >
+                                        <Download className="w-3.5 h-3.5" />
+                                        <span>Download Invoice</span>
+                                    </a>
+                                )}
+                                {onDisputeOrder && (selectedOrder.status || "").toUpperCase() === "DELIVERED" && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const target = selectedOrder;
+                                            setSelectedOrder(null);
+                                            onDisputeOrder(target);
+                                        }}
+                                        className="px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 transition-all cursor-pointer flex items-center gap-1.5"
+                                    >
+                                        <ShieldAlert className="w-3.5 h-3.5" />
+                                        <span>Open Dispute</span>
+                                    </button>
+                                )}
+                            </div>
                             <button
                                 type="button"
                                 onClick={() => setSelectedOrder(null)}
