@@ -6,11 +6,16 @@ import {
     Menu,
     ChevronLeft,
     ChevronRight,
+    ChevronDown,
     X,
     User,
     Flame,
+    Loader2,
 } from "lucide-react";
-import { useAllCategoriesQuery } from "@/redux/features/category/categoryApi";
+import {
+    useAllCategoriesQuery,
+    useAllCategoryByDepartmentQuery,
+} from "@/redux/features/category/categoryApi";
 import { useAllDepartmentsQuery } from "@/redux/features/department/departmentApi";
 import { useMyProfileQuery } from "@/redux/features/user/userApi";
 import { TCategory } from "@/types/category";
@@ -18,23 +23,47 @@ import { TDepartment } from "@/types/department";
 import AZDrawer from "@/components/shared/AZDrawer";
 
 const AZSubNavbar: React.FC = () => {
+    const navWrapperRef = useRef<HTMLDivElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const closeDropdownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
     const [isAllDrawerOpen, setIsAllDrawerOpen] = useState(false);
     const [selectedDepartment, setSelectedDepartment] = useState<TDepartment | null>(null);
+    const [activeNavDept, setActiveNavDept] = useState<{
+        dept: TDepartment;
+        left: number;
+    } | null>(null);
 
     // Queries
-    const { data: categoriesData, isLoading: isLoadingCats } = useAllCategoriesQuery({
+    const { data: categoriesData } = useAllCategoriesQuery({
         limit: 200,
     });
     const { data: departmentsData, isLoading: isLoadingDepts } = useAllDepartmentsQuery({
         limit: 50,
     });
+    const {
+        data: navDeptCategoriesData,
+        isLoading: isNavDeptCatsLoading,
+        isFetching: isNavDeptCatsFetching,
+    } = useAllCategoryByDepartmentQuery(
+        { id: activeNavDept?.dept._id || "", limit: 100 },
+        { skip: !activeNavDept?.dept._id }
+    );
+    const {
+        data: drawerDeptCategoriesData,
+        isLoading: isDrawerDeptCatsLoading,
+        isFetching: isDrawerDeptCatsFetching,
+    } = useAllCategoryByDepartmentQuery(
+        { id: selectedDepartment?._id || "", limit: 100 },
+        { skip: !selectedDepartment?._id }
+    );
     const { data: userData } = useMyProfileQuery({});
 
     const categories: TCategory[] = categoriesData?.data || [];
     const departments: TDepartment[] = departmentsData?.data || [];
+    const navDeptCategories: TCategory[] = navDeptCategoriesData?.data || [];
+    const drawerDeptCategories: TCategory[] = drawerDeptCategoriesData?.data || [];
     const profile = userData?.data;
 
     // Check scroll availability
@@ -56,8 +85,43 @@ const AZSubNavbar: React.FC = () => {
 
         return () => {
             window.removeEventListener("resize", handleResize);
+            if (closeDropdownTimerRef.current) {
+                clearTimeout(closeDropdownTimerRef.current);
+            }
         };
     }, [departments]);
+
+    const cancelCloseNavDropdown = () => {
+        if (closeDropdownTimerRef.current) {
+            clearTimeout(closeDropdownTimerRef.current);
+            closeDropdownTimerRef.current = null;
+        }
+    };
+
+    const scheduleCloseNavDropdown = () => {
+        cancelCloseNavDropdown();
+        closeDropdownTimerRef.current = setTimeout(() => {
+            setActiveNavDept(null);
+        }, 150);
+    };
+
+    const handleOpenNavDept = (dept: TDepartment, triggerEl: HTMLElement) => {
+        cancelCloseNavDropdown();
+        const wrapperEl = navWrapperRef.current;
+        if (!wrapperEl) {
+            setActiveNavDept({ dept, left: 0 });
+            return;
+        }
+        const wrapperRect = wrapperEl.getBoundingClientRect();
+        const itemRect = triggerEl.getBoundingClientRect();
+        const dropdownWidth = 288;
+        const maxLeft = Math.max(8, wrapperRect.width - dropdownWidth - 8);
+        const computedLeft = Math.min(
+            Math.max(8, itemRect.left - wrapperRect.left),
+            maxLeft
+        );
+        setActiveNavDept({ dept, left: computedLeft });
+    };
 
     // Horizontal scroll action
     const scroll = (direction: "left" | "right") => {
@@ -99,8 +163,14 @@ const AZSubNavbar: React.FC = () => {
             {/* ═══════════════════════════════════════════════════════════
                  MAIN HORIZONTAL SUBNAVBAR (Amazon Clone)
             ═══════════════════════════════════════════════════════════ */}
-            <div className="w-full bg-[#170d2f] text-white border-t border-white/10 select-none shadow-xs relative z-30">
-                <div className="max-w-[1600px] mx-auto px-2 sm:px-6 flex items-center relative h-[38px] md:h-[39px]">
+            <div
+                className="w-full bg-[#170d2f] text-white border-t border-white/10 select-none shadow-xs relative z-30"
+                onMouseLeave={scheduleCloseNavDropdown}
+            >
+                <div
+                    ref={navWrapperRef}
+                    className="max-w-[1600px] mx-auto px-2 sm:px-6 flex items-center relative h-[38px] md:h-[39px]"
+                >
                     {/* 1. "All" Hamburger Menu Button */}
                     <button
                         type="button"
@@ -161,16 +231,40 @@ const AZSubNavbar: React.FC = () => {
                             </div>
                         ) : (
                             /* All Departments from Database */
-                            departments.map((dept) => (
-                                <Link
-                                    key={dept._id}
-                                    href={`/products?department=${dept._id}`}
-                                    className="flex items-center gap-1 px-2.5 py-1 text-[13px] md:text-[14px] font-medium text-white/95 hover:text-white whitespace-nowrap border border-transparent hover:border-white rounded-[2px] shrink-0 transition-all cursor-pointer"
-                                    title={dept.name}
-                                >
-                                    <span>{dept.name}</span>
-                                </Link>
-                            ))
+                            departments.map((dept) => {
+                                const isActiveDept =
+                                    activeNavDept?.dept._id === dept._id;
+                                return (
+                                    <div
+                                        key={dept._id}
+                                        onMouseEnter={(e) =>
+                                            handleOpenNavDept(dept, e.currentTarget)
+                                        }
+                                        onFocus={(e) =>
+                                            handleOpenNavDept(dept, e.currentTarget)
+                                        }
+                                        className="shrink-0"
+                                    >
+                                        <Link
+                                            href={`/products?department=${dept._id}`}
+                                            onClick={() => setActiveNavDept(null)}
+                                            className={`flex items-center gap-1 px-2.5 py-1 text-[13px] md:text-[14px] font-medium text-white/95 hover:text-white whitespace-nowrap border rounded-[2px] shrink-0 transition-all cursor-pointer ${
+                                                isActiveDept
+                                                    ? "border-amber-400/70 bg-white/10 text-amber-300"
+                                                    : "border-transparent hover:border-white"
+                                            }`}
+                                            title={dept.name}
+                                        >
+                                            <span>{dept.name}</span>
+                                            <ChevronDown
+                                                className={`w-3 h-3 opacity-70 transition-transform duration-150 ${
+                                                    isActiveDept ? "rotate-180 text-amber-300" : ""
+                                                }`}
+                                            />
+                                        </Link>
+                                    </div>
+                                );
+                            })
                         )}
 
                         {/* Standard Amazon Shortcuts */}
@@ -211,6 +305,55 @@ const AZSubNavbar: React.FC = () => {
                             >
                                 <ChevronRight className="w-3.5 h-3.5" />
                             </button>
+                        </div>
+                    )}
+
+                    {/* 6. Department Category-Wise Hover Dropdown (GET /categories/department/:id) */}
+                    {activeNavDept && (
+                        <div
+                            onMouseEnter={cancelCloseNavDropdown}
+                            onMouseLeave={scheduleCloseNavDropdown}
+                            style={{ left: `${activeNavDept.left}px` }}
+                            className="absolute top-full mt-0.5 w-72 rounded-xl bg-[#1a0f36] border border-white/15 shadow-2xl shadow-black/60 z-50 overflow-hidden"
+                        >
+                            <div className="px-4 py-2.5 bg-white/[0.04] border-b border-white/10 flex items-center justify-between gap-2">
+                                <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300 truncate">
+                                    {activeNavDept.dept.name}
+                                </span>
+                                <Link
+                                    href={`/products?department=${activeNavDept.dept._id}`}
+                                    onClick={() => setActiveNavDept(null)}
+                                    className="text-[11px] font-bold text-sky-300 hover:text-sky-200 whitespace-nowrap"
+                                >
+                                    Shop All →
+                                </Link>
+                            </div>
+
+                            <div className="max-h-72 overflow-y-auto py-1.5">
+                                {isNavDeptCatsLoading ||
+                                (isNavDeptCatsFetching && navDeptCategories.length === 0) ? (
+                                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-300">
+                                        <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                                        <span>Loading categories...</span>
+                                    </div>
+                                ) : navDeptCategories.length > 0 ? (
+                                    navDeptCategories.map((cat) => (
+                                        <Link
+                                            key={cat._id}
+                                            href={`/categories/${cat._id}`}
+                                            onClick={() => setActiveNavDept(null)}
+                                            className="flex items-center justify-between px-4 py-2 text-[13px] text-slate-200 hover:bg-amber-400/15 hover:text-amber-300 transition-colors"
+                                        >
+                                            <span className="truncate">{cat.name}</span>
+                                            <ChevronRight className="w-3.5 h-3.5 opacity-50 shrink-0" />
+                                        </Link>
+                                    ))
+                                ) : (
+                                    <div className="px-4 py-4 text-xs text-slate-400 text-center">
+                                        No categories under this department yet.
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>
@@ -282,8 +425,17 @@ const AZSubNavbar: React.FC = () => {
                                 Shop All {selectedDepartment.name}
                             </Link>
 
-                            {(categoriesByDept.get(String(selectedDepartment._id)) || []).map(
-                                (cat) => (
+                            {isDrawerDeptCatsLoading ||
+                            (isDrawerDeptCatsFetching && drawerDeptCategories.length === 0) ? (
+                                <div className="flex items-center gap-2 px-6 py-4 text-xs text-gray-500">
+                                    <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+                                    <span>Loading department categories...</span>
+                                </div>
+                            ) : (
+                                (drawerDeptCategories.length > 0
+                                    ? drawerDeptCategories
+                                    : categoriesByDept.get(String(selectedDepartment._id)) || []
+                                ).map((cat) => (
                                     <Link
                                         key={cat._id}
                                         href={`/categories/${cat._id}`}
@@ -292,7 +444,7 @@ const AZSubNavbar: React.FC = () => {
                                     >
                                         {cat.name}
                                     </Link>
-                                )
+                                ))
                             )}
                         </div>
                     </div>
@@ -335,31 +487,17 @@ const AZSubNavbar: React.FC = () => {
                             <h4 className="px-6 py-2 text-[16px] font-bold text-gray-900">
                                 Shop by Department
                             </h4>
-                            {departments.map((dept) => {
-                                const deptCats = categoriesByDept.get(String(dept._id)) || [];
-                                const hasCats = deptCats.length > 0;
-
-                                return hasCats ? (
-                                    <button
-                                        key={dept._id}
-                                        type="button"
-                                        onClick={() => setSelectedDepartment(dept)}
-                                        className="w-full flex items-center justify-between px-6 py-2.5 text-gray-800 hover:bg-gray-100 hover:text-black transition-colors text-left cursor-pointer"
-                                    >
-                                        <span className="truncate">{dept.name}</span>
-                                        <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
-                                    </button>
-                                ) : (
-                                    <Link
-                                        key={dept._id}
-                                        href={`/products?department=${dept._id}`}
-                                        onClick={handleCloseDrawer}
-                                        className="flex items-center justify-between px-6 py-2.5 text-gray-800 hover:bg-gray-100 hover:text-black transition-colors"
-                                    >
-                                        <span className="truncate">{dept.name}</span>
-                                    </Link>
-                                );
-                            })}
+                            {departments.map((dept) => (
+                                <button
+                                    key={dept._id}
+                                    type="button"
+                                    onClick={() => setSelectedDepartment(dept)}
+                                    className="w-full flex items-center justify-between px-6 py-2.5 text-gray-800 hover:bg-gray-100 hover:text-black transition-colors text-left cursor-pointer"
+                                >
+                                    <span className="truncate">{dept.name}</span>
+                                    <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+                                </button>
+                            ))}
                         </div>
 
                         {/* Section 3: All Categories Shortcut */}

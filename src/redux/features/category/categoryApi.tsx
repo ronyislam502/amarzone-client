@@ -63,10 +63,41 @@ const categoryApi = baseApi?.injectEndpoints({
             invalidatesTags: ["category"],
         }),
         allCategoryByDepartment: builder.query({
-            query: (id) => ({
-                url: `/categories/department/${id}`,
-                method: "GET",
-            }),
+            query: (
+                arg:
+                    | string
+                    | {
+                          id: string;
+                          limit?: number;
+                          page?: number;
+                          search?: string;
+                          sort?: string;
+                      }
+            ) => {
+                const id = typeof arg === "string" ? arg : arg?.id;
+                const params = new URLSearchParams();
+
+                if (typeof arg === "object" && arg !== null) {
+                    if (arg.limit) {
+                        params.append("limit", String(arg.limit));
+                    }
+                    if (arg.page) {
+                        params.append("page", String(arg.page));
+                    }
+                    if (arg.search) {
+                        params.append("searchTerm", arg.search);
+                    }
+                    if (arg.sort) {
+                        params.append("sort", arg.sort);
+                    }
+                }
+
+                return {
+                    url: `/categories/department/${id}`,
+                    method: "GET",
+                    params,
+                };
+            },
             providesTags: ["category"],
             transformResponse: (response: TResponseRedux<TCategory[]>) => {
                 return {
