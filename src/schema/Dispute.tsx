@@ -8,7 +8,8 @@ export const disputeDecisionSchema = z.object({
 });
 
 export const updateDisputeStatusSchema = z.object({
-  status: z.enum(["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED"], {
+  status: z.enum(["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED", "REFUNDED"], {
     message: "Status is required",
   }),
+  notes: z.string().min(5, "Notes must be at least 5 characters").optional(),
 });

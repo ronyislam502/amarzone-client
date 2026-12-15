@@ -9,9 +9,9 @@ import { useDispatch } from 'react-redux';
 import Cookies from "js-cookie";
 import { useAppSelector } from '@/redux/hooks';
 import { logout, selectCurrentUser } from '@/redux/features/auth/authSlice';
-import { adminSidebarItems } from '../shared/constant/adminSidebar';
-import { vendorSidebarItems } from '../shared/constant/vendorSidebar';
-import { customerSidebarItems } from '../shared/constant/customerSidebar';
+import { adminSidebarItems } from '../../shared/constant/adminSidebar';
+import { vendorSidebarItems } from '../../shared/constant/vendorSidebar';
+import { customerSidebarItems } from '../../shared/constant/customerSidebar';
 
 
 type TDynamicSidebarProps = {

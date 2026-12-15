@@ -1,4 +1,4 @@
-import DashSidebar from "@/components/dashboard/DashSidebar";
+import DashSidebar from "@/components/ui/dashboard/DashSidebar";
 import Background from "@/components/shared/Background";
 
 

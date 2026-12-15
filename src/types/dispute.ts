@@ -41,6 +41,8 @@ export interface TDispute {
   updatedAt?: string;
 }
 
+export type TDisputeAudience = "admin" | "customer" | "vendor";
+
 export interface TCreateDisputePayload {
   order: string;
   reason: string;
@@ -48,18 +50,13 @@ export interface TCreateDisputePayload {
   evidenceUrls?: string[];
 }
 
-export interface TUpdateDisputeStatusArgs {
+export interface TUpdateDisputeArgs {
   id: string;
   data: {
-    status?: TDisputeStatus;
-    resolvedBy?: string;
+    status?: TDisputeStatus | typeof DECISION_TYPE.REFUNDED;
+    decision?: TDecisionType;
+    notes?: string;
   };
-}
-
-export interface TCreateDisputeDecisionPayload {
-  dispute: string;
-  decision: TDecisionType;
-  notes: string;
 }
 
 export interface TDisputeQueryParams {

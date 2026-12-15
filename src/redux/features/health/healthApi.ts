@@ -22,10 +22,19 @@ const healthApi = baseApi.injectEndpoints({
       providesTags: ["violation"],
     }),
 
+    getVendorViolations: builder.query<TResponseRedux<TSlaViolation[]>, string>({
+      query: (vendorId) => ({
+        url: `/violations/${vendorId}`,
+        method: "GET",
+      }),
+      providesTags: ["violation"],
+    }),
+
   }),
 });
 
 export const {
   useGetMyHealthQuery,
   useGetMyViolationsQuery,
+  useGetVendorViolationsQuery,
 } = healthApi;

@@ -2,7 +2,7 @@
 
 import AZStats, { TAZStat } from "@/components/shared/AZStats";
 import { useAllDisputesQuery } from "@/redux/features/dispute/disputeApi";
-import { TDispute } from "@/types/dispute";
+import { TDispute, TDisputeAudience } from "@/types/dispute";
 import { TMeta } from "@/types/global";
 import {
     ShieldAlert,
@@ -19,6 +19,7 @@ export interface DisputeStatsProps {
     disputes?: TDispute[];
     isLoading?: boolean;
     meta?: TMeta;
+    audience?: TDisputeAudience;
 }
 
 const DisputeStats = ({
@@ -29,16 +30,20 @@ const DisputeStats = ({
     disputes: initialDisputes,
     isLoading: propIsLoading,
     meta: propMeta,
+    audience = "admin",
 }: DisputeStatsProps = {}) => {
-    // Skip duplicate query if parent (DisputeData) already provides data
-    const shouldSkip = Boolean(initialDisputes !== undefined && propIsLoading !== undefined);
+    // Skip duplicate or unauthorized admin query when parent provides data or non-admin audience
+    const shouldSkip = Boolean(
+        audience !== "admin" ||
+        (initialDisputes !== undefined && propIsLoading !== undefined)
+    );
     const { data: disputesData, isLoading: queryLoading } = useAllDisputesQuery({}, { skip: shouldSkip });
 
     const isLoading = propIsLoading !== undefined ? propIsLoading : queryLoading;
     const rawData = disputesData?.data;
     const resolvedData: TDispute[] = Array.isArray(rawData)
         ? rawData
-        : (rawData as any)?.data || [];
+        : [];
 
     const disputes = initialDisputes || resolvedData || [];
     const meta = propMeta || disputesData?.meta;

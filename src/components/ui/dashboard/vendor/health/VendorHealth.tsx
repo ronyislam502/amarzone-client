@@ -26,6 +26,8 @@ const VendorHealth = () => {
         data: violationsResponse,
         isLoading: isViolationsLoading,
         isFetching: isViolationsFetching,
+        isError: isViolationsError,
+        error: violationsError,
         refetch: refetchViolations,
     } = useGetMyViolationsQuery();
 
@@ -103,6 +105,16 @@ const VendorHealth = () => {
                     <HealthViolationsList
                         violations={violationsData}
                         isLoading={isViolationsLoading}
+                        isFetching={isViolationsFetching}
+                        isError={isViolationsError}
+                        errorMessage={
+                            (violationsError as { data?: { message?: string }; message?: string })
+                                ?.data?.message ||
+                            (violationsError as { message?: string })?.message ||
+                            "Unable to load your store SLA violations."
+                        }
+                        onRetry={refetchViolations}
+                        audience="vendor"
                     />
 
                     {/* 7. Actionable SLA Protection Advice */}

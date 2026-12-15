@@ -14,19 +14,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AMARZONE",
+  title: "amarzone",
   description: "Resturent and food ordering website",
   icons: {
-    icon: "https://i.postimg.cc/gjhSbS06/resturent.png",
+    icon: "https://res.cloudinary.com/dkk9lvbtf/image/upload/v1785693062/amarzone_fnnw8s.png",
 
   },
 };
 
- const RootLayout=({
+const RootLayout = ({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>)=> {
+}>) => {
   return (
     <html lang="en" data-theme="black" suppressHydrationWarning>
       <body
@@ -40,4 +40,4 @@ export const metadata: Metadata = {
   );
 }
 
-export default  RootLayout;
+export default RootLayout;

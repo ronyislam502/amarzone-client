@@ -12,7 +12,7 @@ import {
     Store,
     User,
 } from "lucide-react";
-import { TDispute } from "@/types/dispute";
+import { TDispute, TDisputeAudience } from "@/types/dispute";
 import { TMeta } from "@/types/global";
 import { TColumn } from "@/types/table";
 import AZTable from "@/components/shared/AZTable";
@@ -30,7 +30,19 @@ export interface DisputeTableProps {
     limit?: number;
     onPageChange?: (page: number) => void;
     onViewDispute?: (dispute: TDispute) => void;
+    audience?: TDisputeAudience;
 }
+
+const getEntityField = (
+    entity: unknown,
+    field: "name" | "email" | "_id" | "orderNo",
+    fallback = ""
+): string => {
+    if (typeof entity === "object" && entity !== null && field in entity) {
+        return String((entity as Record<string, unknown>)[field] || fallback);
+    }
+    return fallback;
+};
 
 const DisputeTable = ({
     disputes = [],
@@ -44,8 +56,14 @@ const DisputeTable = ({
     limit = 10,
     onPageChange,
     onViewDispute,
+    audience = "admin",
 }: DisputeTableProps) => {
     const [selectedDispute, setSelectedDispute] = useState<TDispute | null>(null);
+    const isAdmin = audience === "admin";
+
+    const activeDispute = selectedDispute
+        ? disputes.find((d) => d._id === selectedDispute._id) ?? selectedDispute
+        : null;
 
     const handleView = (dispute: TDispute) => {
         if (onViewDispute) {
@@ -60,9 +78,11 @@ const DisputeTable = ({
             header: "Dispute Case & Reason",
             accessor: (dispute) => {
                 const orderId =
-                    typeof dispute.order === "object" && dispute.order !== null
-                        ? (dispute.order as any)._id || String(dispute.order)
-                        : String(dispute.order || "");
+                    getEntityField(dispute.order, "_id") ||
+                    String(dispute.order || "");
+                const orderNo =
+                    getEntityField(dispute.order, "orderNo") ||
+                    `#ORD-${orderId.slice(-6).toUpperCase()}`;
 
                 return (
                     <div className="flex items-center gap-3 max-w-sm">
@@ -75,7 +95,7 @@ const DisputeTable = ({
                             </div>
                             <div className="text-[11px] text-slate-400 flex items-center gap-1.5 font-mono">
                                 <Package className="w-3 h-3 text-error shrink-0" />
-                                <span>Order #{orderId.slice(-6).toUpperCase()}</span>
+                                <span>{orderNo}</span>
                                 <span className="text-slate-600">•</span>
                                 <span className="text-slate-500">Case #{dispute._id.slice(-6).toUpperCase()}</span>
                             </div>
@@ -87,11 +107,8 @@ const DisputeTable = ({
         {
             header: "Claimant (Customer)",
             accessor: (dispute) => {
-                const customer = typeof dispute.customer === "object" && dispute.customer !== null
-                    ? dispute.customer
-                    : null;
-                const name = (customer as any)?.name || (customer as any)?.email || "Customer";
-                const email = (customer as any)?.email || "";
+                const email = getEntityField(dispute.customer, "email");
+                const name = getEntityField(dispute.customer, "name", email || "Customer");
 
                 return (
                     <div className="flex items-center gap-2">
@@ -111,10 +128,8 @@ const DisputeTable = ({
         {
             header: "Respondent (Vendor)",
             accessor: (dispute) => {
-                const vendor = typeof dispute.vendor === "object" && dispute.vendor !== null
-                    ? dispute.vendor
-                    : null;
-                const name = (vendor as any)?.name || (vendor as any)?.email || "Vendor Store";
+                const email = getEntityField(dispute.vendor, "email");
+                const name = getEntityField(dispute.vendor, "name", email || "Vendor Store");
 
                 return (
                     <div className="flex items-center gap-2">
@@ -152,12 +167,19 @@ const DisputeTable = ({
                 }
 
                 return (
-                    <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border shadow-sm ${badgeClass}`}
-                    >
-                        <Icon className="w-3 h-3" />
-                        <span>{statusLabel}</span>
-                    </span>
+                    <div className="flex flex-col items-start gap-1">
+                        <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border shadow-sm ${badgeClass}`}
+                        >
+                            <Icon className="w-3 h-3" />
+                            <span>{statusLabel}</span>
+                        </span>
+                        {dispute.decision && (
+                            <span className="text-[10px] font-mono text-slate-400">
+                                Ruling: {dispute.decision}
+                            </span>
+                        )}
+                    </div>
                 );
             },
         },
@@ -187,11 +209,13 @@ const DisputeTable = ({
                     <button
                         type="button"
                         onClick={() => handleView(dispute)}
-                        title="Mediate Dispute"
+                        title={isAdmin ? "Mediate Dispute" : "View Dispute Details"}
                         className="p-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-error/40 hover:bg-error/10 text-slate-300 hover:text-error transition-all duration-200 cursor-pointer flex items-center gap-1 text-xs font-bold"
                     >
                         <Eye className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Mediate</span>
+                        <span className="hidden sm:inline">
+                            {isAdmin ? "Mediate" : "View"}
+                        </span>
                     </button>
                 </div>
             ),
@@ -199,12 +223,25 @@ const DisputeTable = ({
     ];
 
     const totalCount = meta?.total ?? disputes.length;
+    const errorObj = error as { data?: { message?: string }; message?: string } | undefined;
 
     return (
         <div>
             <AZTable
-                title="Active Disputes"
-                subtitle="Live order dispute escrow claims & arbitration tracking."
+                title={
+                    isAdmin
+                        ? "Active Disputes"
+                        : audience === "customer"
+                        ? "My Submitted Disputes"
+                        : "Store Disputes"
+                }
+                subtitle={
+                    isAdmin
+                        ? "Live order dispute escrow claims & arbitration tracking."
+                        : audience === "customer"
+                        ? "Your filed order disputes, supporting evidence, and admin rulings."
+                        : "Customer disputes filed against your delivered orders."
+                }
                 badgeText={totalCount}
                 icon={<ShieldAlert className="w-5 h-5 text-error" />}
                 data={disputes}
@@ -212,13 +249,23 @@ const DisputeTable = ({
                 keyExtractor={(dispute: TDispute) => dispute._id}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage={(error as any)?.data?.message || "Failed to load dispute records."}
+                errorMessage={
+                    errorObj?.data?.message ||
+                    errorObj?.message ||
+                    "Failed to load dispute records."
+                }
                 onRetry={refetch}
                 onRefresh={refetch}
                 isRefreshing={isFetching}
-                searchPlaceholder="Search disputes by reason, customer or order..."
+                searchPlaceholder="Search disputes by reason, customer, vendor or order..."
                 emptyTitle="No Disputes Found"
-                emptyMessage="All customer and vendor orders are settled without active mediation."
+                emptyMessage={
+                    isAdmin
+                        ? "All customer and vendor orders are settled without active mediation."
+                        : audience === "customer"
+                        ? "You have not filed any order disputes yet."
+                        : "No customer disputes have been filed against your store."
+                }
                 emptyIcon={<ShieldAlert className="w-6 h-6 text-error" />}
                 pagination={
                     onPageChange && meta && meta.total > 0
@@ -232,12 +279,13 @@ const DisputeTable = ({
                 }
             />
 
-            {/* Dispute Resolve / Mediation Modal */}
+            {/* Reusable Dispute Details / Mediation Modal */}
             <DisputeResolveModal
-                isOpen={Boolean(selectedDispute)}
-                dispute={selectedDispute}
+                isOpen={Boolean(activeDispute)}
+                dispute={activeDispute}
                 onClose={() => setSelectedDispute(null)}
                 refetch={refetch}
+                audience={audience}
             />
         </div>
     );

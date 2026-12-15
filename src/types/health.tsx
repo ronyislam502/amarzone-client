@@ -14,7 +14,7 @@ export interface TAccountHealth {
   updatedAt?: string;
 }
 
-export type TSlaSeverity = "WARNING" | "SUSPENSION";
+export type TSlaSeverity = "Warning" | "Suspension" | "WARNING" | "SUSPENSION";
 
 export interface TSlaViolation {
   _id?: string;

@@ -1,102 +1,100 @@
 import { TResponseRedux } from "@/types/global";
-import { TDispute } from "@/types/dispute";
+import {
+  TCreateDisputePayload,
+  TDispute,
+  TDisputeQueryParams,
+  TUpdateDisputeArgs,
+} from "@/types/dispute";
 import { baseApi } from "@/redux/api/baseApi";
 
+const buildDisputeQueryParams = (query?: TDisputeQueryParams | void) => {
+  const params = new URLSearchParams();
+  if (!query) return params;
+
+  const searchVal = query.search ?? query.searchTerm;
+  if (searchVal) {
+    params.append("searchTerm", String(searchVal));
+  }
+  if (query.sort) {
+    params.append("sort", String(query.sort));
+  }
+  if (query.page !== undefined) {
+    params.append("page", String(query.page));
+  }
+  if (query.limit !== undefined) {
+    params.append("limit", String(query.limit));
+  }
+  if (query.status) {
+    params.append("status", String(query.status));
+  }
+
+  return params;
+};
 
 const disputeApi = baseApi?.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
-    allDisputes: builder.query({
-      query: ({ search, sort, page, limit, status }) => {
-        const params = new URLSearchParams();
-
-        if (search) {
-          params.append("searchTerm", search);
-        }
-        if (sort) {
-          params.append("sort", sort);
-        }
-        if (page) {
-          params.append("page", page);
-        }
-        if (limit) {
-          params.append("limit", limit);
-        }
-        if (status) {
-          params.append("status", status);
-        }
-
-
-        return {
-          url: "/disputes",
-          method: "GET",
-          params: params,
-        };
-      },
-      providesTags: ["dispute"],
-      transformResponse: (response: TResponseRedux<TDispute[]>) => {
-        return {
-          data: response?.data,
-          meta: response?.meta,
-        };
-      },
-    }),
-    singleDispute: builder.query({
-      query: (id) => ({
-        url: `/disputes/${id}`,
+    allDisputes: builder.query<
+      { data: TDispute[]; meta: TResponseRedux<TDispute[]>["meta"] },
+      TDisputeQueryParams | void
+    >({
+      query: (query) => ({
+        url: "/disputes",
         method: "GET",
+        params: buildDisputeQueryParams(query),
       }),
       providesTags: ["dispute"],
-      transformResponse: (response: TResponseRedux<TDispute>) => {
-        return {
-          data: response?.data,
-        };
-      },
+      transformResponse: (response: TResponseRedux<TDispute[]>) => ({
+        data: response?.data || [],
+        meta: response?.meta,
+      }),
     }),
-    createDispute: builder.mutation({
+
+    myDisputes: builder.query<
+      { data: TDispute[]; meta: TResponseRedux<TDispute[]>["meta"] },
+      TDisputeQueryParams | void
+    >({
+      query: (query) => ({
+        url: "/disputes/my-disputes",
+        method: "GET",
+        params: buildDisputeQueryParams(query),
+      }),
+      providesTags: ["dispute"],
+      transformResponse: (response: TResponseRedux<TDispute[]>) => ({
+        data: response?.data || [],
+        meta: response?.meta,
+      }),
+    }),
+
+    createDispute: builder.mutation<
+      TResponseRedux<TDispute>,
+      TCreateDisputePayload
+    >({
       query: (data) => ({
         url: "/disputes/create-dispute",
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["dispute", "order"],
+      invalidatesTags: ["dispute", "order", "dashboard"],
     }),
-    updateDisputeStatus: builder.mutation({
-      query: (args) => ({
-        url: `/disputes/${args?.id}/status`,
+
+    updateDispute: builder.mutation<
+      TResponseRedux<TDispute>,
+      TUpdateDisputeArgs
+    >({
+      query: ({ id, data }) => ({
+        url: `/disputes/update/${id}`,
         method: "PATCH",
-        body: args?.data,
-      }),
-      invalidatesTags: ["dispute"],
-    }),
-    createDisputeDecision: builder.mutation({
-      query: (data) => ({
-        url: "/disputes/decisions",
-        method: "POST",
         body: data,
       }),
-      invalidatesTags: ["dispute", "disputeDecision"],
-    }),
-    getDecisionByDisputeId: builder.query({
-      query: (disputeId) => ({
-        url: `/disputes/decisions/${disputeId}`,
-        method: "GET",
-      }),
-      providesTags: ["disputeDecision"],
-      transformResponse: (response: TResponseRedux<TDispute>) => {
-        return {
-          data: response?.data,
-        };
-      },
+      invalidatesTags: ["dispute", "order", "dashboard"],
     }),
   }),
 });
 
 export const {
   useAllDisputesQuery,
-  useSingleDisputeQuery,
+  useMyDisputesQuery,
   useCreateDisputeMutation,
-  useUpdateDisputeStatusMutation,
-  useCreateDisputeDecisionMutation,
-  useGetDecisionByDisputeIdQuery,
+  useUpdateDisputeMutation,
 } = disputeApi;
