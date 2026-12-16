@@ -1,4 +1,5 @@
 import {
+    AlertTriangle,
     LayoutDashboard,
     Bell,
     Store,
@@ -137,6 +138,12 @@ export const adminSidebarItems = [
                     text: "3 Open",
                     className: "badge-error",
                 },
+            },
+            {
+                label: "Fraud Alerts",
+                href: "/admin/frauds",
+                icon: AlertTriangle,
+                iconClass: "text-rose-400",
             },
             {
                 label: "Support Chat",

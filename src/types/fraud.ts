@@ -23,3 +23,21 @@ export type TFraud = {
     createdAt?: string;
     updatedAt?: string;
 };
+
+export interface TFraudQueryParams {
+    search?: string;
+    searchTerm?: string;
+    sort?: string;
+    page?: string | number;
+    limit?: string | number;
+    status?: TFraudStatus | string;
+    [key: string]: string | number | boolean | undefined;
+}
+
+export interface TUpdateFraudStatusArgs {
+    id: string;
+    data: {
+        status: TFraudStatus;
+        notes?: string;
+    };
+}

@@ -1,74 +1,78 @@
 import { TResponseRedux } from "@/types/global";
-import { TFraud } from "@/types/fraud";
+import {
+    TFraud,
+    TFraudQueryParams,
+    TUpdateFraudStatusArgs,
+} from "@/types/fraud";
 import { baseApi } from "@/redux/api/baseApi";
 
+const buildFraudQueryParams = (query?: TFraudQueryParams | void) => {
+    const params = new URLSearchParams();
+    if (!query) return params;
+
+    const searchVal = query.search ?? query.searchTerm;
+    if (searchVal) {
+        params.append("searchTerm", String(searchVal));
+    }
+    if (query.sort) {
+        params.append("sort", String(query.sort));
+    }
+    if (query.page !== undefined) {
+        params.append("page", String(query.page));
+    }
+    if (query.limit !== undefined) {
+        params.append("limit", String(query.limit));
+    }
+    if (query.status) {
+        params.append("status", String(query.status));
+    }
+
+    return params;
+};
 
 const fraudApi = baseApi?.injectEndpoints({
     overrideExisting: true,
     endpoints: (builder) => ({
-        allFraudAlerts: builder.query({
-            query: ({ search, sort, page, limit, status }) => {
-                const params = new URLSearchParams();
-
-                if (search) {
-                    params.append("searchTerm", search);
-                }
-                if (sort) {
-                    params.append("sort", sort);
-                }
-                if (page) {
-                    params.append("page", page);
-                }
-                if (limit) {
-                    params.append("limit", limit);
-                }
-                if (status) {
-                    params.append("status", status);
-                }
-
-
-                return {
-                    url: "/frauds",
-                    method: "GET",
-                    params: params,
-                };
-            },
+        allFraudAlerts: builder.query<
+            { data: TFraud[]; meta: TResponseRedux<TFraud[]>["meta"] },
+            TFraudQueryParams | void
+        >({
+            query: (query) => ({
+                url: "/frauds",
+                method: "GET",
+                params: buildFraudQueryParams(query),
+            }),
             providesTags: ["fraud"],
-            transformResponse: (response: TResponseRedux<TFraud[]>) => {
-                return {
-                    data: response?.data,
-                    meta: response?.meta,
-                };
-            },
+            transformResponse: (response: TResponseRedux<TFraud[]>) => ({
+                data: response?.data || [],
+                meta: response?.meta,
+            }),
         }),
-        fraudAlertsByUser: builder.query({
+
+        fraudAlertsByUser: builder.query<
+            { data: TFraud[] },
+            string
+        >({
             query: (userId) => ({
                 url: `/frauds/user/${userId}`,
                 method: "GET",
             }),
             providesTags: ["fraud"],
-            transformResponse: (response: TResponseRedux<TFraud[]>) => {
-                return {
-                    data: response?.data,
-                    meta: response?.meta,
-                };
-            },
-        }),
-        updateFraudStatus: builder.mutation({
-            query: (args) => ({
-                url: `/frauds/${args?.id}/status`,
-                method: "PATCH",
-                body: args?.data,
+            transformResponse: (response: TResponseRedux<TFraud[]>) => ({
+                data: response?.data || [],
             }),
-            invalidatesTags: ["fraud"],
         }),
-        evaluateFraudRisk: builder.mutation({
-            query: (data) => ({
-                url: "/frauds/evaluate",
-                method: "POST",
+
+        updateFraudStatus: builder.mutation<
+            TResponseRedux<TFraud>,
+            TUpdateFraudStatusArgs
+        >({
+            query: ({ id, data }) => ({
+                url: `/frauds/${id}/status`,
+                method: "PATCH",
                 body: data,
             }),
-            invalidatesTags: ["fraud"],
+            invalidatesTags: ["fraud", "dashboard"],
         }),
     }),
 });
@@ -77,5 +81,4 @@ export const {
     useAllFraudAlertsQuery,
     useFraudAlertsByUserQuery,
     useUpdateFraudStatusMutation,
-    useEvaluateFraudRiskMutation,
 } = fraudApi;

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import {
     User,
@@ -15,7 +15,11 @@ import {
     Sparkles,
 } from 'lucide-react';
 import { TCustomer } from '@/types/customer';
+import { TFraud } from '@/types/fraud';
+import { useFraudAlertsByUserQuery } from '@/redux/features/fraud/fraudApi';
 import AZModal from '@/components/shared/AZModal';
+import FraudAlertsList from '@/components/shared/FraudAlertsList';
+import FraudStatusModal from '@/components/ui/dashboard/admin/fraud/FraudStatusModal';
 
 export interface CustomerDetailsModalProps {
     isOpen: boolean;
@@ -28,7 +32,32 @@ const CustomerDetailsModal = ({
     customer,
     onClose,
 }: CustomerDetailsModalProps) => {
+    const [reviewingAlert, setReviewingAlert] = useState<TFraud | null>(null);
+
+    const customerUserId = customer
+        ? typeof customer.user === 'string'
+            ? customer.user
+            : customer.user?._id || ''
+        : '';
+
+    const {
+        data: fraudRes,
+        isLoading: isFraudLoading,
+        isFetching: isFraudFetching,
+        isError: isFraudError,
+        error: fraudError,
+        refetch: refetchFraudAlerts,
+    } = useFraudAlertsByUserQuery(customerUserId, {
+        skip: !isOpen || !customerUserId,
+    });
+
     if (!customer) return null;
+
+    const fraudAlerts = fraudRes?.data || [];
+    const activeReviewAlert = reviewingAlert
+        ? fraudAlerts.find((a) => a._id === reviewingAlert._id) ?? reviewingAlert
+        : null;
+    const fraudErrObj = fraudError as { data?: { message?: string }; message?: string } | undefined;
 
     const isSuspended = customer.isDeleted;
     const userObj = typeof customer.user === 'object' ? customer.user : null;
@@ -69,7 +98,7 @@ const CustomerDetailsModal = ({
             title="Customer Record Details"
             description="Complete consumer profile overview and verification audit"
             icon={<User className="w-5 h-5 text-amber-400" />}
-            size="lg"
+            size="xl"
         >
             <div className="space-y-6 py-2">
                 {/* Hero Profile Card */}
@@ -187,6 +216,25 @@ const CustomerDetailsModal = ({
                     </div>
                 </div>
 
+                {/* Live Customer Fraud Risk History (GET /frauds/user/:userId) */}
+                {customerUserId && (
+                    <FraudAlertsList
+                        alerts={fraudAlerts}
+                        isLoading={isFraudLoading}
+                        isFetching={isFraudFetching}
+                        isError={isFraudError}
+                        errorMessage={
+                            fraudErrObj?.data?.message ||
+                            fraudErrObj?.message ||
+                            'Unable to load customer fraud risk history.'
+                        }
+                        onRetry={refetchFraudAlerts}
+                        onReviewAlert={(alert) => setReviewingAlert(alert)}
+                        userName={customer.name}
+                        compact
+                    />
+                )}
+
                 {/* Footer Action */}
                 <div className="flex justify-end pt-3 border-t border-white/10">
                     <button
@@ -198,6 +246,13 @@ const CustomerDetailsModal = ({
                     </button>
                 </div>
             </div>
+
+            <FraudStatusModal
+                isOpen={Boolean(activeReviewAlert)}
+                onClose={() => setReviewingAlert(null)}
+                alert={activeReviewAlert}
+                onSuccess={refetchFraudAlerts}
+            />
         </AZModal>
     );
 };
